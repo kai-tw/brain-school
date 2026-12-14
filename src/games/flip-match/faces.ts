@@ -124,7 +124,7 @@ export const FACES: CardFace[] = [
 
 /** 完整牌面（含羊皮紙底與金框），比例 4:5，配合卡背。 */
 export function faceCardSvg(face: CardFace): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 125" role="img" aria-label="${face.zh}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="125" viewBox="0 0 100 125" preserveAspectRatio="none" role="img" aria-label="${face.zh}">
   <rect width="100" height="125" rx="6" fill="#fdf6e3"/>
   <rect x="5" y="5" width="90" height="115" rx="5" fill="none" stroke="#c9962e" stroke-width="2"/>
   <rect x="9" y="9" width="82" height="107" rx="3" fill="none" stroke="#c9962e" stroke-width=".8" stroke-opacity=".7"/>

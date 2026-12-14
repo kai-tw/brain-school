@@ -201,3 +201,17 @@ export function stampSound(): Buf {
   mix(out, rub, secs(0.015), 0.12);
   return normalize(out, 0.85);
 }
+
+/** 發牌：牌從牌堆滑出的輕「唰」，加一下很輕的落桌聲。24 張連發，所以要短、要很柔。 */
+export function dealSound(variant = 0): Buf {
+  const out = new Float32Array(secs(0.2));
+  const slide = envelope(noise(0.09, 300 + variant), 0.012, 0.03);
+  biquad(slide, 'bp', 2600 + variant * 350, 0.7);
+  biquad(slide, 'lp', 4200);
+  mix(out, slide, 0, 0.5);
+  const tap = envelope(noise(0.03, 400 + variant), 0.001, 0.008);
+  biquad(tap, 'bp', 1100, 1.1);
+  mix(out, tap, secs(0.07), 0.6);
+  biquad(out, 'lp', 3800);
+  return normalize(out, 0.45);
+}
