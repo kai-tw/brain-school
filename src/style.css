@@ -339,23 +339,26 @@ a.game-tile:active .game-tile__icon {
 }
 .fm-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0a1028; }
 .fm-btn--primary {
-  position: relative; overflow: hidden; color: #3b2a08; border-color: #fff3c4;
-  background: var(--metal-gold); background-size: 200% 100%;
+  position: relative; overflow: hidden; isolation: isolate; color: #3b2a08; border-color: #fff3c4;
+  background: var(--metal-gold); background-size: 300% 100%;
   box-shadow: 0 4px 0 #6d4c14, var(--gold-glow), inset 0 1px 0 rgba(255, 255, 255, .6);
   text-shadow: 0 1px 0 rgba(255, 246, 214, .7);
+  /* 金屬面的光澤持續流動（跟大廳金框同一種 sheen），再加一道斜光掃過 */
+  animation: fm-gold-flow 3.5s ease-in-out infinite alternate;
 }
-/* 豪華刷光：一道斜光每隔幾秒掃過按鈕（只動 transform，不重排） */
+/* 豪華刷光：斜光在文字底下掃過（z-index -1 + isolation，字不會被洗白）；只動 transform。 */
 .fm-btn--primary::after {
-  content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 38%; pointer-events: none;
-  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, .15) 30%, rgba(255, 255, 255, .85) 50%, rgba(255, 255, 255, .15) 70%, transparent 100%);
-  transform: translateX(-140%) skewX(-18deg); animation: fm-sheen 3.2s 0.4s ease-in-out infinite;
+  content: ''; position: absolute; z-index: -1; top: -30%; bottom: -30%; left: 0; width: 55%; pointer-events: none;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, .25) 30%, rgba(255, 255, 255, .95) 50%, rgba(255, 255, 255, .25) 70%, transparent 100%);
+  transform: translateX(-120%) skewX(-20deg); animation: fm-sheen 2.6s 0.3s ease-in-out infinite;
 }
-@keyframes fm-sheen { 0% { transform: translateX(-140%) skewX(-18deg); } 45%, 100% { transform: translateX(330%) skewX(-18deg); } }
+@keyframes fm-gold-flow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@keyframes fm-sheen { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(240%) skewX(-20deg); } }
 .fm-btn--plain { background: transparent; box-shadow: none; border-color: rgba(233, 197, 100, .35); }
 @keyframes fm-fade { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .fm-card.is-wrong, .fm-cert, .fm-cert__paper, .fm-cert__body, .fm-cert__seal, .fm-cert__scroll, .fm-btn--primary::after { animation: none !important; }
+  .fm-card.is-wrong, .fm-cert, .fm-cert__paper, .fm-cert__body, .fm-cert__seal, .fm-cert__scroll, .fm-btn--primary, .fm-btn--primary::after { animation: none !important; }
 }
 
 /* 遊戲中：收掉頁首（語言在大廳切換），面板內距縮小，把空間都留給牌。 */

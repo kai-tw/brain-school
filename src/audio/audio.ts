@@ -43,7 +43,8 @@ export function audioContext(): AudioContext | null {
   master = ctx.createGain();
   master.gain.value = enabled ? 1 : 0;
   master.connect(ctx.destination);
-  for (const [bus, level] of [['music', 0.45], ['sfx', 1]] as const) {
+  // 配樂音量 0.28（Kai 2026-12-14：配樂蓋過音效 → 調小）
+  for (const [bus, level] of [['music', 0.28], ['sfx', 1]] as const) {
     const g = ctx.createGain();
     g.gain.value = level;
     g.connect(master);
