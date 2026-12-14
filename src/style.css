@@ -231,3 +231,9 @@ body[data-screen='play'] .screen { padding-bottom: calc(16px + env(safe-area-ins
 html[lang='en'] .panel__plaque { letter-spacing: .08em; }
 html[lang='en'] .ribbon { letter-spacing: .03em; font-size: 1rem; }
 html[lang='en'] .game-tile__desc, html[lang='en'] .flip-match__notice { font-size: 1rem; }
+
+/* 中文介面：讓 Noto Serif TC 當第一順位，行高以中文字型計算，按鈕裡的中文才會垂直置中。 */
+html[lang='zh-Hant-TW'] {
+  --display: 'Noto Serif TC', 'Songti TC', serif;
+  --serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+}
