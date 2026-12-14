@@ -14,3 +14,9 @@
 | `faces.ts` 地球儀牌面的支架比例 | 參考 [Phosphor Icons](https://github.com/phosphor-icons/core)「globe-stand」（Copyright (c) 2023 Phosphor Icons） | MIT |
 
 MIT 授權素材的完整授權條文隨網站一起發布：`public/licenses/fluentui-emoji-MIT.txt`、`public/licenses/phosphor-icons-MIT.txt`。這些改編部分依 MIT 授權，不屬於 ASSETS_LICENSE.md 保留權利的範圍。
+
+## 聲音
+
+| 素材 | 來源 | 授權 |
+| --- | --- | --- |
+| 翻翻樂的音效（翻牌、配對成功、配對失敗、過關）與配樂小步舞曲 | 自製：以程式即時合成（`src/games/flip-match/sound/synth.ts`），曲子為原創，沒有使用外部音檔或取樣 | 依 ASSETS_LICENSE.md 保留權利 |
