@@ -9,3 +9,4 @@
 | 字型 Noto Serif TC（`@fontsource/noto-serif-tc`） | Google / Adobe | SIL Open Font License 1.1 |
 | 字型 Cinzel（`@fontsource/cinzel`） | Natanael Gama | SIL Open Font License 1.1 |
 | 字型 Cormorant Garamond（`@fontsource/cormorant-garamond`） | Christian Thalmann | SIL Open Font License 1.1 |
+| `src/games/flip-match/faces.ts`（翻翻樂 12 種牌面圖案） | 專案自製（Claude 繪製） | 保留所有權利，見 ASSETS_LICENSE.md |
