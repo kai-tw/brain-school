@@ -2,17 +2,21 @@ import './style.css';
 import { applyDocumentLang, getLocale, LOCALES, onLocaleChange, setLocale, t, type Locale } from './i18n';
 import { findGame, GAMES } from './games/registry';
 import type { GameInstance } from './games/types';
+import { CAMPUS_SVG, CREST_SVG, LOCK_SVG, STARS_SVG, titleSvg } from './ui/scene';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
-// ── 頁首：標題 + 語言切換 ──────────────────────────────
+// ── 場景背景（星空、月亮、校舍）────────────────────────
+const scene = document.createElement('div');
+scene.className = 'scene';
+scene.setAttribute('aria-hidden', 'true');
+scene.innerHTML = `${STARS_SVG}<div class="scene__moon"></div>${CAMPUS_SVG}`;
+
+// ── 頁首：語言切換 ──────────────────────────────────
 const header = document.createElement('header');
 header.className = 'top';
 header.innerHTML = `
-  <a class="top__brand" href="#/">
-    <img class="top__crest" src="./favicon.svg" alt="" width="32" height="32" />
-    <span class="top__title"></span>
-  </a>
+  <a class="top__home" href="#/"><span class="top__title"></span></a>
   <label class="top__lang">
     <span class="visually-hidden"></span>
     <select></select>
@@ -28,7 +32,7 @@ langSelect.addEventListener('change', () => setLocale(langSelect.value as Locale
 
 const main = document.createElement('main');
 main.className = 'screen';
-app.append(header, main);
+app.append(scene, header, main);
 
 // ── 畫面切換（hash 路由，GitHub Pages 不用額外設定）──────────
 let activeGame: GameInstance | null = null;
@@ -42,12 +46,21 @@ function renderLobby(): void {
   const section = document.createElement('section');
   section.className = 'lobby';
   section.innerHTML = `
-    <p class="lobby__tagline"></p>
-    <h1 class="lobby__heading"></h1>
-    <ul class="lobby__grid"></ul>
+    <div class="lobby__logo">
+      ${CREST_SVG}
+      <h1 class="lobby__title"></h1>
+      <p class="ribbon lobby__tagline"></p>
+    </div>
+    <div class="panel">
+      <h2 class="panel__plaque"></h2>
+      <ul class="lobby__grid"></ul>
+    </div>
   `;
+  const h1 = section.querySelector<HTMLElement>('.lobby__title')!;
+  h1.setAttribute('aria-label', t('app.title'));
+  h1.innerHTML = titleSvg(t('app.title'), getLocale() === 'zh-TW');
   section.querySelector('.lobby__tagline')!.textContent = t('app.tagline');
-  section.querySelector('.lobby__heading')!.textContent = t('lobby.heading');
+  section.querySelector('.panel__plaque')!.textContent = t('lobby.heading');
   const grid = section.querySelector('.lobby__grid')!;
   for (const game of GAMES) {
     const li = document.createElement('li');
@@ -58,7 +71,7 @@ function renderLobby(): void {
     const icon = document.createElement('span');
     icon.className = 'game-tile__icon';
     icon.style.setProperty('--accent', game.accent);
-    icon.innerHTML = game.iconSvg;
+    icon.innerHTML = `${game.iconSvg}<span class="game-tile__shine"></span>`;
     const name = document.createElement('span');
     name.className = 'game-tile__name';
     name.textContent = t(game.nameKey);
@@ -67,6 +80,16 @@ function renderLobby(): void {
     desc.textContent = t(game.descKey);
     link.append(icon, name, desc);
     li.append(link);
+    grid.append(li);
+  }
+  // 玩法少於兩個時補一格「即將開放」，讓雙欄版面不空一邊。
+  if (GAMES.length % 2 === 1) {
+    const li = document.createElement('li');
+    li.className = 'game-tile game-tile--locked';
+    li.innerHTML = `<span class="game-tile__icon">${LOCK_SVG}</span>
+      <span class="game-tile__name"></span><span class="game-tile__desc"></span>`;
+    li.querySelector('.game-tile__name')!.textContent = t('lobby.comingSoon');
+    li.querySelector('.game-tile__desc')!.textContent = t('lobby.comingSoonDesc');
     grid.append(li);
   }
   main.replaceChildren(section);
@@ -86,7 +109,7 @@ function renderGame(gameId: string): void {
       <a class="btn-back" href="#/"></a>
       <h1 class="game-screen__title"></h1>
     </div>
-    <div class="game-screen__stage"></div>
+    <div class="panel game-screen__stage"></div>
   `;
   const back = section.querySelector<HTMLElement>('.btn-back')!;
   const title = section.querySelector<HTMLElement>('.game-screen__title')!;
@@ -118,6 +141,7 @@ function render(): void {
   activeGame?.destroy();
   activeGame = null;
   const route = parseRoute();
+  document.body.dataset.screen = route.name;
   if (route.name === 'play') renderGame(route.gameId);
   else renderLobby();
   window.scrollTo(0, 0);
