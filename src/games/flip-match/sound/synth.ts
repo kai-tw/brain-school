@@ -240,34 +240,98 @@ function withRoom(dry: Buf, wet: number, size = 0.8, tail = 0.6): Buf {
 
 // ---------------------------------------------------------------- 音效
 
-/** 翻牌：紙牌甩動的「咻」加一下輕脆的「啪」。open=false 是蓋回去，稍微低一點、輕一點。 */
+/** 翻牌動畫的時間參數（跟 board.ts 的著色器一致）。 */
+const FLIP_SEC = 0.62;
+const FLIP_LAG = 0.38;
+
+/** 牌在 t 秒時，整張牌的平均轉速（0~1），用來帶動空氣聲。 */
+function twistRate(t: number): number {
+  const u = t / FLIP_SEC;
+  let sum = 0;
+  const rows = 8;
+  for (let r = 0; r < rows; r++) {
+    const y = (r + 0.5) / rows;
+    const p = (u - y * FLIP_LAG) / (1 - FLIP_LAG);
+    if (p <= 0 || p >= 1) continue;
+    // ease 的導數（三次 ease-in-out），最大值 3
+    sum += (p < 0.5 ? 12 * p * p : 3 * Math.pow(-2 * p + 2, 2)) / 3;
+  }
+  return sum / rows;
+}
+
+/**
+ * 翻牌聲，對齊 0.62 秒的扭轉翻牌動畫：
+ * 1. 拿起（0~0.06 秒）：牌邊離開桌面的輕微摩擦和一聲很小的「嗒」
+ * 2. 空中扭轉（約 0.1~0.55 秒）：隨轉速起伏的風聲，加一點紙張彎曲的沙沙聲
+ * 3. 落桌（約 0.6 秒）：先擠出一小股空氣，再「啪」一聲平放在桌上，帶一下很小的回彈
+ * open=false 是蓋回去，稍微輕一點、低一點。
+ */
 export function flipSound(open = true): Buf {
-  const n = secs(0.22);
-  const out = new Float32Array(n);
-  const swish = envelope(noise(0.16, open ? 11 : 12), 0.03, 0.045);
-  const lo = open ? 900 : 700;
-  const hi = open ? 3200 : 2400;
-  biquad(swish, 'bp', (i) => lo + (hi - lo) * Math.min(1, i / secs(0.1)), 1.2);
-  mix(out, swish, 0, 1);
-  const snap = envelope(noise(0.03, open ? 21 : 22), 0.001, 0.006);
-  biquad(snap, 'hp', 2500);
-  mix(out, snap, secs(0.085), 0.55);
-  // 一點點紙板的低頻
+  const seed = open ? 11 : 12;
+  const tone = open ? 1 : 0.88;
+  const out = new Float32Array(secs(0.78));
+
+  // 1. 拿起
+  const lift = noise(0.07, seed);
+  for (let i = 0; i < lift.length; i++) {
+    const t = i / SAMPLE_RATE;
+    lift[i] *= Math.sin(Math.PI * Math.min(1, t / 0.07)) ** 2;
+  }
+  biquad(lift, 'bp', 1800 * tone, 0.9);
+  mix(out, lift, 0, 0.18);
+  const tick = envelope(noise(0.01, seed + 1), 0.0003, 0.0015);
+  biquad(tick, 'bp', 2600 * tone, 1.2);
+  mix(out, tick, secs(0.045), 0.25);
+
+  // 2. 空中扭轉：風聲的音量和音高跟著轉速走
+  const airLen = secs(0.62);
+  const air = noise(0.62, seed + 2);
+  const rate = new Float32Array(airLen);
+  for (let i = 0; i < airLen; i++) rate[i] = twistRate(i / SAMPLE_RATE);
+  biquad(air, 'bp', (i) => (450 + 1100 * rate[i]) * tone, 0.7);
+  biquad(air, 'lp', 3200);
+  for (let i = 0; i < airLen; i++) air[i] *= Math.pow(rate[i], 1.3);
+  mix(out, air, 0, 1.5);
+  // 紙張彎曲：稀疏的細小沙沙聲，只在轉得快的時候出現
+  const r = rng(seed + 3);
+  const rustle = new Float32Array(airLen);
+  for (let i = 0; i < airLen; i++) {
+    if ((r() + 1) / 2 < 0.06 * rate[i]) rustle[i] = r() * rate[i];
+  }
+  biquad(rustle, 'bp', 3500 * tone, 0.8);
+  mix(out, rustle, 0, 0.35);
+
+  // 3. 落桌
+  const land = secs(0.6);
+  const puff = noise(0.05, seed + 4);
+  for (let i = 0; i < puff.length; i++) {
+    const t = i / puff.length;
+    puff[i] *= t * t;
+  }
+  biquad(puff, 'lp', 900);
+  mix(out, puff, land - puff.length, 0.35);
+  const slap = envelope(noise(0.04, seed + 5), 0.0005, 0.007);
+  biquad(slap, 'bp', 1500 * tone, 0.6);
+  mix(out, slap, land, 1.2);
   const body = new Float32Array(secs(0.06));
   for (let i = 0; i < body.length; i++) {
     const t = i / SAMPLE_RATE;
-    body[i] = Math.sin(TAU * (open ? 190 : 160) * t) * Math.exp(-t / 0.015);
+    body[i] = Math.sin(TAU * 210 * tone * t * (1 - 0.25 * Math.min(1, t / 0.03))) * Math.exp(-t / 0.014);
   }
-  mix(out, body, secs(0.085), 0.25);
-  return normalize(out, open ? 0.8 : 0.6);
+  mix(out, body, land, 0.5);
+  const bounce = envelope(noise(0.015, seed + 6), 0.0004, 0.003);
+  biquad(bounce, 'bp', 1900 * tone, 0.8);
+  mix(out, bounce, land + secs(0.028), 0.3);
+
+  return normalize(out, open ? 0.8 : 0.65);
 }
 
 /** 配對成功：金色鐘聲往上琶音，加魔法火焰的呼嘯與火花聲，長度配合燒熔動畫。 */
-export function matchSound(): Buf {
+export function matchSound(withBells = true): Buf {
   const dur = 1.5;
   const out = new Float32Array(secs(dur));
-  // 鐘聲琶音（G 大調：G5 B5 D6 G6）
-  [79, 83, 86, 91].forEach((m, k) => mix(out, bell(m, 0.9, 0.5 - k * 0.06), secs(k * 0.07)));
+  // 鐘聲琶音（G 大調：G5 B5 D6 G6）；用真實鐵琴錄音時 withBells=false，只留火焰
+  if (withBells) [79, 83, 86, 91].forEach((m, k) => mix(out, bell(m, 0.9, 0.5 - k * 0.06), secs(k * 0.07)));
   // 火焰：低通雜訊逐漸變亮、變大再消失
   const fire = noise(1.3, 33);
   biquad(fire, 'lp', (i) => 400 + 2200 * Math.sin(Math.PI * Math.min(1, i / fire.length)), 0.9);
