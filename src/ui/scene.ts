@@ -73,8 +73,8 @@ export const CAMPUS_SVG = `
 /** 桂冠的一側：沿著弧形枝條交錯長出杏仁形葉片，每片有葉脈。 */
 function laurelBranch(): string {
   // 沿著以盾牌為圓心的圓弧生長，尖端停在皇冠下方，整體比較圓潤。
-  const cx = 60, cy = 64, r = 42;
-  const a0 = (100 * Math.PI) / 180, a1 = (222 * Math.PI) / 180;
+  const cx = 60, cy = 62, r = 47;
+  const a0 = (96 * Math.PI) / 180, a1 = (214 * Math.PI) / 180;
   const at = (t: number) => {
     const a = a0 + (a1 - a0) * t;
     return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
@@ -91,14 +91,14 @@ function laurelBranch(): string {
     const [x, y] = at(t);
     const [dx, dy] = tangent(t);
     const dir = (Math.atan2(dy, dx) * 180) / Math.PI;
-    const len = 13.5 - i * 0.6;
+    const len = 14 - i * 0.55;
     for (const side of [-1, 1]) {
       // 外側葉片較大，內側（靠盾牌）較小
       const L = side === -1 ? len : len * 0.8;
-      const w = L * 0.42;
+      const w = L * 0.32;
       const ang = dir + side * 38;
       leaves += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})">
-        <path d="M0 0C${L * 0.25} ${-w} ${L * 0.75} ${-w} ${L} 0C${L * 0.75} ${w} ${L * 0.25} ${w} 0 0z" fill="url(#leaf-gold)" stroke="#8a6420" stroke-width=".5"/>
+        <path d="M0 0Q${L / 2} ${-w} ${L} 0Q${L / 2} ${w} 0 0z" fill="url(#leaf-gold)" stroke="#8a6420" stroke-width=".5"/>
         <path d="M1 0H${(L * 0.85).toFixed(1)}" stroke="#8a6420" stroke-width=".55"/></g>`;
     }
   }
@@ -109,14 +109,14 @@ function laurelBranch(): string {
     <path d="M${p0[0].toFixed(1)} ${p0[1].toFixed(1)}A${r} ${r} 0 0 1 ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}" fill="none" stroke="#a8741f" stroke-width="1.8" stroke-linecap="round"/>
     ${leaves}
     <g transform="translate(${tx} ${ty}) rotate(${tipAng.toFixed(1)})">
-      <path d="M0 0C3 -4 8 -4 11 0C8 4 3 4 0 0z" fill="url(#leaf-gold)" stroke="#8a6420" stroke-width=".5"/></g>
+      <path d="M0 0Q6 -3.5 12 0Q6 3.5 0 0z" fill="url(#leaf-gold)" stroke="#8a6420" stroke-width=".5"/></g>
     <circle cx="${at(0.35)[0] + 5}" cy="${at(0.35)[1] - 1}" r="1.8" fill="#fff4c9"/>
     <circle cx="${at(0.62)[0] + 4}" cy="${at(0.62)[1] + 1}" r="1.6" fill="#fff4c9"/>`;
 }
 
 /** 徽章：盾牌、桂冠與小皇冠。 */
 export const CREST_SVG = `
-<svg class="crest" viewBox="0 0 120 112" aria-hidden="true">
+<svg class="crest" viewBox="-6 0 132 118" aria-hidden="true">
   <defs>
     <linearGradient id="leaf-gold" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#fff1bf"/><stop offset=".45" stop-color="#e2bf6a"/><stop offset="1" stop-color="#a8741f"/>
@@ -124,7 +124,7 @@ export const CREST_SVG = `
   </defs>
   <g>${laurelBranch()}</g>
   <g transform="translate(120 0) scale(-1 1)">${laurelBranch()}</g>
-  <path d="M53 107q7-6 14 0" fill="none" stroke="#e2bf6a" stroke-width="2" stroke-linecap="round"/>
+  <path d="M52 111q8-6 16 0" fill="none" stroke="#e2bf6a" stroke-width="2" stroke-linecap="round"/>
   <path d="M45 18l6 6 9-10 9 10 6-6-3 12H48z" fill="url(#leaf-gold)" stroke="#8a6420" stroke-width=".6"/>
   <circle cx="60" cy="13" r="2" fill="#fff4c9"/><circle cx="45" cy="17" r="1.5" fill="#fff4c9"/><circle cx="75" cy="17" r="1.5" fill="#fff4c9"/>
   <path d="M60 32 86 41v20c0 15-11 25-26 29-15-4-26-14-26-29V41z" fill="#1f2f4f" stroke="#e2bf6a" stroke-width="3"/>
