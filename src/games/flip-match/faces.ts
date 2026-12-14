@@ -16,15 +16,30 @@ export const FACES: CardFace[] = [
     id: 'quill', zh: '羽毛筆', en: 'Quill',
     svg: `<path d="M50 4C36 8 24 24 22 44l6 4c14-8 26-24 22-44z" fill="#a8323f" ${O}/>
       <path d="M48 8 25 46M44 14l-9 4M41 20l-9 3M37 27l-9 2M33 34l-7 2M47 16l-4 9M44 23l-3 9M40 31l-3 8" stroke="#e8a3a9" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-      <path d="M25 46 14 60" ${O} fill="none"/><path d="M14 60l-2 3 4-1z" fill="#2a1d10"/>`,
+      <path d="M25.5 46 19 54.5" stroke="#2a1d10" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M20.6 52.2 11 63l12.3-8.6z" fill="#d4a646" ${O}/><path d="M17.5 56.5 13 61.5" stroke="#2a1d10" stroke-width=".9"/>`,
   },
   {
     id: 'globe', zh: '地球儀', en: 'Globe',
-    svg: `<path d="M14 10a26 26 0 0 0 36 36" fill="none" stroke="#b8862b" stroke-width="3"/>
-      <circle cx="30" cy="28" r="18" fill="#2c8c9a" ${O}/>
-      <path d="M20 18c5 2 8 0 10 4s-4 7 0 10 2 8-2 10M36 14c2 4 8 4 8 9-3 2-6 0-7 4s4 6 7 5" fill="#7fbf6a" stroke="#2a1d10" stroke-width="1"/>
-      <path d="M12 28h36M30 10c-7 6-7 30 0 36" fill="none" stroke="#c7eef3" stroke-width=".9"/>
-      <path d="M40 48v6M28 58h24l-3-4H31z" fill="#b8862b" ${O}/>`,
+    svg: `<defs><clipPath id="globe-clip"><circle cx="32" cy="26" r="16"/></clipPath></defs>
+      <path d="M21 58h22l-3-5.5H24z" fill="#b8862b" ${O}/>
+      <rect x="30.5" y="45" width="3" height="8" fill="#b8862b" ${O}/>
+      <path d="M24 12.1 23 8.7M39.5 40.1l1.9 3.6" stroke="#2a1d10" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="32" cy="26" r="16" fill="#3b93b5"/>
+      <g clip-path="url(#globe-clip)">
+        <path d="M18 14c4-2 9-1 10 2s-2 5 1 7 4 6 0 8-4 6-7 7c-3-2-5-6-6-10s-2-9 2-14z" fill="#8cc46f" stroke="#2a1d10" stroke-width=".9" stroke-linejoin="round"/>
+        <path d="M36 13c4 0 8 2 10 5-2 2-5 1-6 3s2 4 5 4c1 4-1 8-4 10-2-2-3-5-6-6s-3-5-2-8 1-6 3-8z" fill="#8cc46f" stroke="#2a1d10" stroke-width=".9" stroke-linejoin="round"/>
+        <path d="M30 40c2-2 6-2 8 0-2 2-6 2-8 0z" fill="#8cc46f" stroke="#2a1d10" stroke-width=".9"/>
+        <g fill="none" stroke="#e6f6fa" stroke-width=".7" opacity=".75">
+          <path d="M16 26h32M18 18h28M18 34h28"/><ellipse cx="32" cy="26" rx="7" ry="16"/><path d="M32 10v32"/>
+        </g>
+        <circle cx="38" cy="32" r="16" fill="#0b2a3a" opacity=".18"/>
+      </g>
+      <circle cx="32" cy="26" r="16" fill="none" ${O}/>
+      <path d="M22.5 17.5a11 11 0 0 1 6.5-4.2" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".75"/>
+      <path d="M23 8.7A20 20 0 0 0 41.4 43.7" fill="none" stroke="#2a1d10" stroke-width="5" stroke-linecap="round"/>
+      <path d="M23 8.7A20 20 0 0 0 41.4 43.7" fill="none" stroke="#d4a646" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="23" cy="8.7" r="1.9" fill="#d4a646" ${O}/><circle cx="41.4" cy="43.7" r="1.9" fill="#d4a646" ${O}/>`,
   },
   {
     id: 'hourglass', zh: '沙漏', en: 'Hourglass',
