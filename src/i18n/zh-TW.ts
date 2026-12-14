@@ -9,6 +9,17 @@ export const zhTW = {
   'common.comingSoon': '這個玩法還在準備中，敬請期待！',
   'game.flip-match.name': '翻翻樂',
   'game.flip-match.desc': '翻開兩張牌，找出成對的圖案',
+  'flip.time': '用時',
+  'flip.best': '最佳',
+  'flip.card.back': '第 {n} 張牌，蓋著',
+  'flip.card.face': '{name}',
+  'flip.win.title': '全部配對完成！',
+  'flip.win.newBest': '新紀錄！',
+  'flip.share': '分享戰績',
+  'flip.again': '再玩一次',
+  'flip.shareText': '我在腦力學院的翻翻樂用 {time}完成配對！來挑戰看看',
+  'flip.copied': '已複製，可以貼給朋友了',
+  'flip.copyFailed': '複製失敗，請再試一次',
 };
 
 export type MessageKey = keyof typeof zhTW;
