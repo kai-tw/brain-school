@@ -112,15 +112,18 @@ function renderGame(gameId: string): void {
   section.dataset.gameId = game.id;
   section.innerHTML = `
     <div class="game-screen__bar">
-      <a class="btn-back" href="#/"></a>
+      <a class="btn-back" href="#/">
+        <svg class="btn-back__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="btn-back__label"></span>
+      </a>
       <h1 class="game-screen__title"></h1>
     </div>
     <div class="panel"><div class="game-screen__stage"></div>${CORNERS}</div>
   `;
-  const back = section.querySelector<HTMLElement>('.btn-back')!;
+  const back = section.querySelector<HTMLElement>('.btn-back__label')!;
   const title = section.querySelector<HTMLElement>('.game-screen__title')!;
   const paintText = () => {
-    back.textContent = `‹ ${t('common.back')}`;
+    back.textContent = t('common.back');
     title.textContent = t(game.nameKey);
   };
   paintText();
