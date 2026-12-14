@@ -208,24 +208,30 @@ a.game-tile:active .game-tile__icon {
 .btn-back__label { display: block; line-height: 1; padding-top: .08em; }
 .btn-back:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--navy-deep); }
 .game-screen__title { margin: 0; font-family: var(--display); font-weight: 900; font-size: 1.4rem; color: var(--gold); }
-.game-screen .panel { margin-top: 24px; }
 
-.flip-match { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-/* 24 張牌要在直式畫面一次看完：寬度同時受面板寬與剩餘高度限制。 */
+.flip-match { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* 牌面盡量大（長輩也要看得清楚），24 張仍要在直式畫面一次看完：
+   寬度取「面板寬」與「剩餘高度換算的寬」兩者較小值。--chrome 是牌以外佔掉的高度。 */
 .flip-match__cards {
-  --gap: 6px;
+  --gap: 6px; --chrome: 154px; --ratio: 0.8;
   display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--gap);
-  width: min(100%, calc((100dvh - 250px - (var(--rows) - 1) * var(--gap)) / var(--rows) * 5 / 7 * var(--cols) + (var(--cols) - 1) * var(--gap)));
+  width: min(100%, calc((100dvh - var(--chrome) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - (var(--rows) - 1) * var(--gap)) / var(--rows) * var(--ratio) * var(--cols) + (var(--cols) - 1) * var(--gap)));
 }
 .flip-match__card {
-  aspect-ratio: 5 / 7; border-radius: 6px;
+  aspect-ratio: 4 / 5; border-radius: 7px;
   background: var(--card-back) center / cover no-repeat, #16214a;
   box-shadow: 0 3px 0 var(--navy-deep), 0 0 8px rgba(255, 214, 120, .3);
 }
 .flip-match__notice { margin: 0; text-align: center; color: var(--ink-soft); font-size: .85rem; }
-body[data-screen='play'] .screen { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
-.game-screen .panel { margin-top: 14px; padding: 22px 18px 18px; }
-.game-screen__bar { margin-top: 8px; }
+
+/* 遊戲中：收掉頁首（語言在大廳切換），面板內距縮小，把空間都留給牌。 */
+body[data-screen='play'] .top { display: none; }
+body[data-screen='play'] .screen { padding: max(10px, env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); }
+.game-screen__bar { margin-top: 0; }
+.game-screen .panel { margin-top: 10px; padding: 12px 10px 10px; border-width: 3px; border-radius: 20px; }
+.game-screen .panel::before { inset: 4px; border-radius: 15px; }
+.game-screen .panel__corner { display: none; }
+
 
 /* 英文不需要中文那麼寬的字距，Cormorant 字身較小所以放大一點。 */
 html[lang='en'] .panel__plaque { letter-spacing: .08em; }
