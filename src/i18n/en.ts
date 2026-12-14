@@ -22,4 +22,13 @@ export const en: Record<MessageKey, string> = {
   'flip.shareText': "I matched every pair in Brain School's Flip & Match in {time}! Can you beat it?",
   'flip.copied': 'Copied! Paste it to a friend',
   'flip.copyFailed': "Couldn't copy. Please try again",
+  'common.soundOn': "Sound: on",
+  'common.soundOff': "Sound: off",
+  'flip.cert.kicker': "CERTIFICATE OF EXCELLENCE",
+  'flip.cert.title': "Flip & Match Certificate",
+  'flip.cert.before': "This certifies that our scholar matched all twelve pairs in",
+  'flip.cert.after': "and is hereby commended.",
+  'flip.cert.best': "Best record: {time}",
+  'flip.cert.sign': "Office of the Headmaster, Brain School",
+  'flip.cert.seal': "BEST",
 };

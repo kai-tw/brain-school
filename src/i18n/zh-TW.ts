@@ -20,6 +20,15 @@ export const zhTW = {
   'flip.shareText': '我在腦力學院的翻翻樂用 {time}完成配對！來挑戰看看',
   'flip.copied': '已複製，可以貼給朋友了',
   'flip.copyFailed': '複製失敗，請再試一次',
+  'common.soundOn': "聲音：開",
+  'common.soundOff': "聲音：關",
+  'flip.cert.kicker': "CERTIFICATE OF EXCELLENCE",
+  'flip.cert.title': "翻翻樂・結業證書",
+  'flip.cert.before': "茲證明本院學員以",
+  'flip.cert.after': "完成全部十二組配對，特此表揚。",
+  'flip.cert.best': "最佳紀錄　{time}",
+  'flip.cert.sign': "腦力學院　院長室",
+  'flip.cert.seal': "新紀錄",
 };
 
 export type MessageKey = keyof typeof zhTW;

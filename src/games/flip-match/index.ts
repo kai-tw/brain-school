@@ -8,6 +8,8 @@ import { loadBest, saveBest } from './record';
 import { formatClock, formatDuration } from './format';
 import { launchConfetti } from './confetti';
 import type { Board } from './board';
+import { FlipSound } from './sound';
+import { CREST_SVG } from '../../ui/scene';
 
 /** 簡易翻牌（PixiJS 還沒載入或裝置不支援 WebGL 時用）的時間。 */
 const FLIP_MS = 620;
@@ -47,6 +49,9 @@ function fallbackFlip(el: HTMLElement, onSwap: () => void): Promise<void> {
     })
     .then(() => undefined);
 }
+
+/** 火漆印（自製）：邊緣不規則的酒紅色蠟，文字另外疊在上面以便切換語言。 */
+const SEAL_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="fm-wax" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#c8505c"/><stop offset=".55" stop-color="#8c2232"/><stop offset="1" stop-color="#5a1420"/></radialGradient></defs><polygon points="96.0,50.0 100.1,56.6 94.1,61.8 94.0,68.2 90.5,73.4 89.8,80.6 81.8,81.8 79.3,88.1 73.6,91.0 69.0,95.8 61.5,93.0 56.4,98.4 50.0,97.5 43.6,98.4 38.5,93.0 31.0,95.8 26.3,91.0 20.7,88.2 18.2,81.8 10.2,80.5 9.5,73.4 6.0,68.2 6.0,61.8 -0.0,56.6 3.9,50.0 2.9,43.8 5.3,38.0 3.4,30.7 10.8,27.3 12.1,20.9 16.8,16.8 19.6,10.4 27.6,11.3 31.5,5.3 37.7,4.2 43.6,1.1 50.0,5.5 56.4,1.3 62.3,4.1 68.6,5.2 72.3,11.3 80.3,10.5 83.3,16.7 88.0,20.9 89.1,27.4 96.5,30.7 94.9,38.0 97.1,43.8" fill="url(#fm-wax)"/><circle cx="50" cy="50" r="33" fill="none" stroke="#5e1420" stroke-width="2.5" opacity=".7"/><circle cx="49.2" cy="49.2" r="33" fill="none" stroke="#e0848c" stroke-width="1" opacity=".5"/><ellipse cx="36" cy="26" rx="12" ry="5" fill="#fff" opacity=".18" transform="rotate(-25 36 26)"/></svg>`;
 
 function shuffle<T>(items: T[]): T[] {
   const a = items.slice();
@@ -104,6 +109,9 @@ export const flipMatch: GameModule = {
     let alive = true;
     let lastTime = 0;
     let lastIsBest = false;
+    let certTimers: number[] = [];
+    let countRaf = 0;
+    const sound = new FlipSound();
 
     const paintBest = () => {
       const best = loadBest();
@@ -129,6 +137,7 @@ export const flipMatch: GameModule = {
 
     function deal() {
       clearTimeout(pending);
+      sound.stopMusic(0.4);
       timer.reset();
       opened = [];
       busy = false;
@@ -153,6 +162,7 @@ export const flipMatch: GameModule = {
 
     function setOpen(card: Card, index: number, open: boolean): Promise<void> {
       card.open = open;
+      sound.flip(open);
       card.el.setAttribute('aria-label', cardLabel(card, index));
       const swap = () => card.el.classList.toggle('is-open', open);
       if (board) {
@@ -164,7 +174,10 @@ export const flipMatch: GameModule = {
 
     function flip(card: Card, index: number) {
       if (busy || finished || card.open || card.matched) return;
-      if (!timer.running && !timer.elapsed()) timer.start();
+      if (!timer.running && !timer.elapsed()) {
+        timer.start();
+        sound.startMusic();
+      }
       opened.push(card);
       if (opened.length < 2) {
         void setOpen(card, index, true);
@@ -180,21 +193,23 @@ export const flipMatch: GameModule = {
         if (allDone) stopClock();
         flipped
           .then(() => new Promise((r) => window.setTimeout(r, 250)))
-          .then(() =>
-            Promise.all(
+          .then(() => {
+            sound.match();
+            return Promise.all(
               [a, b].map((c) => {
                 c.el.classList.add('is-gone');
                 if (board) return board.burn(cards.indexOf(c));
                 return c.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished.then(() => undefined);
               }),
-            ),
-          )
+            );
+          })
           .then(() => {
             if (allDone) celebrate();
           });
       } else {
         busy = true;
         flipped.then(() => {
+          sound.miss();
           for (const c of [a, b]) {
             if (board) void board.shake(cards.indexOf(c));
             else c.el.classList.add('is-wrong');
@@ -217,41 +232,72 @@ export const flipMatch: GameModule = {
       lastTime = Math.round(timer.elapsed()); // 跟存檔用同一個數字，畫面上的用時和最佳紀錄才會一致
       timeEl.textContent = formatClock(lastTime);
       lastIsBest = saveBest(lastTime);
+      sound.stopMusic(1.5);
       paintBest();
       ctx.reportResult({ score: lastTime, details: { timeMs: lastTime } });
     }
 
     function celebrate() {
       if (!finished || !root.isConnected) return;
+      sound.win();
       launchConfetti(root);
       openDialog();
     }
 
+    /** 用時的數字放大、單位縮小：「27.9 秒」→ 27.9<small>秒</small>。 */
+    const timeHtml = (ms: number) =>
+      formatDuration(ms, getLocale()).replace(/([^\d.\s]+)/g, '<small>$1</small>');
+
     function paintDialog() {
       if (!dialog) return;
       const best = loadBest();
-      dialog.querySelector<HTMLElement>('[data-d="title"]')!.textContent = t('flip.win.title');
-      dialog.querySelector<HTMLElement>('[data-d="timeLabel"]')!.textContent = t('flip.time');
-      dialog.querySelector<HTMLElement>('[data-d="time"]')!.textContent = formatDuration(lastTime, getLocale());
-      dialog.querySelector<HTMLElement>('[data-d="badge"]')!.textContent = lastIsBest ? t('flip.win.newBest') : `${t('flip.best')} ${best == null ? '—' : formatDuration(best, getLocale())}`;
-      dialog.querySelector<HTMLElement>('[data-d="share"]')!.textContent = t('flip.share');
-      dialog.querySelector<HTMLElement>('[data-d="again"]')!.textContent = t('flip.again');
-      dialog.querySelector<HTMLElement>('[data-d="lobby"]')!.textContent = t('common.back');
+      const set = (key: string, text: string) => {
+        dialog!.querySelector<HTMLElement>(`[data-d="${key}"]`)!.textContent = text;
+      };
+      set('kicker', t('flip.cert.kicker'));
+      set('title', t('flip.cert.title'));
+      set('before', t('flip.cert.before'));
+      set('after', t('flip.cert.after'));
+      set('best', t('flip.cert.best').replace('{time}', best == null ? '—' : formatDuration(best, getLocale())));
+      set('sign', t('flip.cert.sign'));
+      set('seal', t('flip.cert.seal'));
+      set('share', t('flip.share'));
+      set('again', t('flip.again'));
+      set('lobby', t('common.back'));
+      if (!countRaf) dialog.querySelector<HTMLElement>('[data-d="time"]')!.innerHTML = timeHtml(lastTime);
+      dialog.setAttribute('aria-label', `${t('flip.cert.title')} ${formatDuration(lastTime, getLocale())}`);
     }
 
+    /** 過關畫面：結業證書（Kai 2026-12-14 選定）。卷軸展開 → 用時跳動到最終數字 → 破紀錄就蓋火漆印 → 出現按鈕。 */
     function openDialog() {
       dialog = document.createElement('div');
-      dialog.className = 'fm-dialog';
+      dialog.className = 'fm-cert';
       dialog.setAttribute('role', 'dialog');
       dialog.setAttribute('aria-modal', 'true');
       dialog.innerHTML = `
-        <div class="fm-dialog__panel">
-          <h2 class="fm-dialog__title" data-d="title"></h2>
-          <p class="fm-dialog__label" data-d="timeLabel"></p>
-          <p class="fm-dialog__time" data-d="time"></p>
-          <p class="fm-dialog__badge${lastIsBest ? ' is-new' : ''}" data-d="badge"></p>
-          <div class="fm-dialog__actions">
-            <button type="button" class="fm-btn fm-btn--primary" data-d="share"></button>
+        <div class="fm-cert__scroll">
+          <div class="fm-cert__rod"></div>
+          <div class="fm-cert__paper">
+            <div class="fm-cert__body">
+              <div class="fm-cert__crest">${CREST_SVG}</div>
+              <p class="fm-cert__kicker" data-d="kicker"></p>
+              <h2 class="fm-cert__title" data-d="title"></h2>
+              <p class="fm-cert__line" data-d="before"></p>
+              <p class="fm-cert__time" data-d="time"></p>
+              <p class="fm-cert__line" data-d="after"></p>
+              <div class="fm-cert__foot">
+                <div><p class="fm-cert__best" data-d="best"></p><p class="fm-cert__sign" data-d="sign"></p></div>
+                <div class="fm-cert__seal${lastIsBest ? '' : ' is-hidden'}" aria-hidden="${lastIsBest ? 'false' : 'true'}">
+                  ${SEAL_SVG}<span data-d="seal"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="fm-cert__rod fm-cert__rod--b"></div>
+        </div>
+        <div class="fm-cert__actions">
+          <button type="button" class="fm-btn fm-btn--primary" data-d="share"></button>
+          <div class="fm-cert__row">
             <button type="button" class="fm-btn" data-d="again"></button>
             <button type="button" class="fm-btn fm-btn--plain" data-d="lobby"></button>
           </div>
@@ -264,10 +310,43 @@ export const flipMatch: GameModule = {
         deal();
       });
       dialog.querySelector('[data-d="lobby"]')!.addEventListener('click', () => ctx.exit());
-      dialog.querySelector<HTMLElement>('[data-d="share"]')!.focus();
+      dialog.querySelector<HTMLElement>('[data-d="share"]')!.focus({ preventScroll: true });
+
+      if (reduceMotion()) {
+        dialog.classList.add('is-done', 'is-stamped');
+        return;
+      }
+      // 卷軸展開（CSS 動畫 0.7 秒），接著用時從 0 跳到最終數字。
+      const timeEl = dialog.querySelector<HTMLElement>('[data-d="time"]')!;
+      const later = (ms: number, fn: () => void) => certTimers.push(window.setTimeout(fn, ms));
+      later(650, () => {
+        const t0 = performance.now();
+        const step = () => {
+          const k = Math.min(1, (performance.now() - t0) / 800);
+          const eased = 1 - Math.pow(1 - k, 3);
+          timeEl.innerHTML = timeHtml(Math.round((lastTime * eased) / 100) * 100);
+          if (k < 1) countRaf = requestAnimationFrame(step);
+          else {
+            countRaf = 0;
+            timeEl.innerHTML = timeHtml(lastTime);
+          }
+        };
+        countRaf = requestAnimationFrame(step);
+      });
+      if (lastIsBest) {
+        later(1550, () => {
+          dialog?.classList.add('is-stamped');
+          sound.stamp();
+        });
+      }
+      later(lastIsBest ? 1900 : 1500, () => dialog?.classList.add('is-done'));
     }
 
     function closeDialog() {
+      certTimers.forEach((id) => clearTimeout(id));
+      certTimers = [];
+      cancelAnimationFrame(countRaf);
+      countRaf = 0;
       dialog?.remove();
       dialog = null;
     }
@@ -317,6 +396,8 @@ export const flipMatch: GameModule = {
       },
       destroy() {
         alive = false;
+        closeDialog();
+        sound.destroy();
         board?.destroy();
         clearTimeout(pending);
         clearTimeout(toastTimer);

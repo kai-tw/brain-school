@@ -1,4 +1,4 @@
-// 翻翻樂的音效與配樂全部用程式即時合成（沒有外部音檔）。
+// 翻翻樂裡用程式即時合成的聲音：翻牌、魔法火焰、火漆印。
 // 這個檔只做純數學運算，輸出 Float32Array 單聲道取樣，
 // 可以在 Web Worker 裡跑，也可以在 Node 裡跑來產生試聽檔。
 
@@ -18,8 +18,6 @@ function rng(seed: number): () => number {
     return ((s >>> 0) / 4294967296) * 2 - 1;
   };
 }
-
-const midiHz = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** RBJ 雙二階濾波器（就地處理）。 */
 function biquad(
@@ -72,99 +70,6 @@ function mix(out: Buf, src: Buf, at: number, gain = 1, wrap = false): void {
 const secs = (s: number): number => Math.round(s * SAMPLE_RATE);
 
 // ---------------------------------------------------------------- 音色
-
-/** 撥弦（Karplus-Strong），聽起來像豎琴／魯特琴。 */
-export function pluck(midi: number, dur: number, opts: { bright?: number; decay?: number; seed?: number } = {}): Buf {
-  const f = midiHz(midi);
-  const n = secs(dur);
-  const out = new Float32Array(n);
-  const period = SAMPLE_RATE / f;
-  const n0 = Math.min(n, Math.ceil(period) + 1);
-  const r = rng(opts.seed ?? midi * 7919);
-  // 激發訊號：低通過的雜訊，bright 越小越柔
-  const bright = opts.bright ?? 0.5;
-  let lp = 0;
-  let mean = 0;
-  for (let i = 0; i < n0; i++) {
-    lp += (r() - lp) * bright;
-    out[i] = lp;
-    mean += lp;
-  }
-  mean /= n0;
-  for (let i = 0; i < n0; i++) out[i] -= mean;
-  // 衰減：高音衰減快一點、低音長一點
-  const decay = opts.decay ?? 0.996;
-  const loss = Math.pow(decay, 440 / f);
-  // y[n] = loss * 平均(y[n-d], y[n-d-1])，d 用線性內插取分數延遲讓音準正確
-  const d = period - 0.5;
-  for (let i = n0; i < n; i++) {
-    const s = i - d;
-    const k = Math.floor(s);
-    const fr = s - k;
-    const a = out[k] * (1 - fr) + out[k + 1] * fr;
-    const b = out[k - 1] * (1 - fr) + out[k] * fr;
-    out[i] = loss * 0.5 * (a + b);
-  }
-  // 起音與尾音淡出，避免喀聲
-  const a = Math.min(n, 40);
-  for (let i = 0; i < a; i++) out[i] *= i / a;
-  const rel = Math.min(n, secs(0.08));
-  for (let i = 0; i < rel; i++) out[n - 1 - i] *= i / rel;
-  return out;
-}
-
-/** 鐘聲／音樂盒：非諧波泛音的正弦疊加。 */
-export function bell(midi: number, dur: number, gain = 1): Buf {
-  const f = midiHz(midi);
-  const n = secs(dur);
-  const out = new Float32Array(n);
-  const partials: [number, number, number][] = [
-    // [頻率倍數, 音量, 衰減時間(秒)]
-    [1, 1, dur * 0.55],
-    [2, 0.35, dur * 0.3],
-    [2.76, 0.22, dur * 0.18],
-    [5.4, 0.1, dur * 0.08],
-    [8.93, 0.05, dur * 0.05],
-  ];
-  for (const [m, a, t] of partials) {
-    const pf = f * m;
-    if (pf > SAMPLE_RATE * 0.45) continue;
-    // 用旋轉遞迴算正弦、用乘法算指數衰減，比逐點呼叫 sin/exp 快很多
-    const w = (TAU * pf) / SAMPLE_RATE;
-    const c = Math.cos(w), sn = Math.sin(w);
-    const k = Math.exp(-1 / (t * SAMPLE_RATE));
-    let x = 0, y = a;
-    const m2 = Math.min(n, Math.ceil(t * SAMPLE_RATE * 9)); // 衰減到幾乎聽不到就停
-    for (let i = 0; i < m2; i++) {
-      out[i] += x;
-      const nx = x * c + y * sn;
-      y = (y * c - x * sn) * k;
-      x = nx * k;
-    }
-  }
-  const at = secs(0.004);
-  for (let i = 0; i < n; i++) {
-    out[i] *= gain * (i < at ? i / at : 1);
-  }
-  const rel = Math.min(n, secs(0.05));
-  for (let i = 0; i < rel; i++) out[n - 1 - i] *= i / rel;
-  return out;
-}
-
-/** 柔和的木琴聲（正弦 + 4 倍泛音，快速衰減）。 */
-function wood(midi: number, dur: number): Buf {
-  const f = midiHz(midi);
-  const n = secs(dur);
-  const out = new Float32Array(n);
-  const w = (TAU * f) / SAMPLE_RATE;
-  for (let i = 0; i < n; i++) {
-    const t = i / SAMPLE_RATE;
-    out[i] = Math.sin(w * i) * Math.exp(-t / 0.18) + Math.sin(w * 4 * i) * 0.25 * Math.exp(-t / 0.03);
-  }
-  const at = secs(0.003);
-  for (let i = 0; i < at; i++) out[i] *= i / at;
-  return out;
-}
 
 function noise(dur: number, seed: number): Buf {
   const r = rng(seed);
@@ -326,12 +231,10 @@ export function flipSound(open = true): Buf {
   return normalize(out, open ? 0.8 : 0.65);
 }
 
-/** 配對成功：金色鐘聲往上琶音，加魔法火焰的呼嘯與火花聲，長度配合燒熔動畫。 */
-export function matchSound(withBells = true): Buf {
+/** 配對成功時的魔法火焰：呼嘯、火花劈啪與細碎閃光，長度配合燒熔動畫（鐵琴琶音用真實錄音另外播）。 */
+export function fireSound(): Buf {
   const dur = 1.5;
   const out = new Float32Array(secs(dur));
-  // 鐘聲琶音（G 大調：G5 B5 D6 G6）；用真實鐵琴錄音時 withBells=false，只留火焰
-  if (withBells) [79, 83, 86, 91].forEach((m, k) => mix(out, bell(m, 0.9, 0.5 - k * 0.06), secs(k * 0.07)));
   // 火焰：低通雜訊逐漸變亮、變大再消失
   const fire = noise(1.3, 33);
   biquad(fire, 'lp', (i) => 400 + 2200 * Math.sin(Math.PI * Math.min(1, i / fire.length)), 0.9);
@@ -359,119 +262,21 @@ export function matchSound(withBells = true): Buf {
   return normalize(withRoom(out, 0.35, 0.9, 0.5), 0.85);
 }
 
-/** 配對失敗：兩下柔和往下的木琴音，不刺耳。 */
-export function missSound(): Buf {
-  const out = new Float32Array(secs(0.5));
-  mix(out, wood(64, 0.35), 0, 0.8); // E4
-  mix(out, wood(60, 0.35), secs(0.13), 0.7); // C4
-  return normalize(withRoom(out, 0.2, 0.6, 0.3), 0.6);
-}
 
-/** 過關：豎琴往上刷兩個八度，接一個鐘聲和弦。 */
-export function winSound(): Buf {
-  const out = new Float32Array(secs(3));
-  const scale = [55, 57, 59, 60, 62, 64, 66, 67, 69, 71, 72, 74, 76, 78, 79];
-  scale.forEach((m, k) => mix(out, pluck(m, 1.4, { bright: 0.6, seed: 100 + k }), secs(k * 0.045), 0.5));
-  const t0 = scale.length * 0.045 + 0.05;
-  [67, 71, 74, 79, 83].forEach((m) => mix(out, bell(m, 2.2, 0.35), secs(t0)));
-  [43, 55].forEach((m) => mix(out, pluck(m, 2.2, { bright: 0.35, decay: 0.998 }), secs(t0), 0.8));
-  return normalize(withRoom(out, 0.4, 1, 0.8), 0.85);
-}
-
-// ---------------------------------------------------------------- 配樂
-
-/** 原創小步舞曲：G 大調、3/4 拍、32 小節，豎琴伴奏 + 音樂盒旋律，可無縫循環。 */
-export const MUSIC_BPM = 104;
-
-// 每小節和弦（根音 MIDI、和弦內音）
-const CHORDS: Record<string, number[]> = {
-  G: [43, 55, 59, 62],
-  D: [38, 54, 57, 62],
-  D7: [38, 54, 57, 60],
-  Em: [40, 55, 59, 64],
-  C: [36, 55, 60, 64],
-  Am: [45, 57, 60, 64],
-  Bm: [47, 54, 59, 62],
-};
-
-const PROGRESSION = [
-  'G', 'D', 'Em', 'C', 'G', 'Am', 'D7', 'G',
-  'G', 'C', 'D', 'G', 'Em', 'Am', 'D7', 'G',
-  'Em', 'Bm', 'C', 'G', 'Am', 'D', 'G', 'D',
-  'Em', 'C', 'G', 'Em', 'Am', 'D7', 'G', 'D7',
-];
-
-// 旋律：每小節 [MIDI, 拍數]，0 = 休止
-const MELODY: [number, number][][] = [
-  [[74, 2], [71, 1]],
-  [[72, 1], [71, 1], [69, 1]],
-  [[71, 2], [67, 1]],
-  [[76, 2], [74, 0.5], [72, 0.5]],
-  [[71, 1], [74, 1], [79, 1]],
-  [[76, 1.5], [74, 0.5], [72, 1]],
-  [[71, 1], [69, 1], [66, 1]],
-  [[67, 3]],
-
-  [[74, 1], [79, 1], [74, 1]],
-  [[76, 2], [72, 1]],
-  [[78, 1], [76, 1], [74, 1]],
-  [[71, 2], [74, 1]],
-  [[79, 1.5], [78, 0.5], [76, 1]],
-  [[72, 1], [76, 1], [69, 1]],
-  [[74, 1], [72, 1], [69, 1]],
-  [[67, 2], [0, 1]],
-
-  [[71, 1], [76, 1], [79, 1]],
-  [[78, 2], [74, 1]],
-  [[76, 1], [79, 1], [76, 1]],
-  [[74, 2], [71, 1]],
-  [[72, 1], [76, 1], [81, 1]],
-  [[78, 2], [74, 1]],
-  [[79, 1], [74, 1], [71, 1]],
-  [[69, 3]],
-
-  [[67, 1], [71, 1], [76, 1]],
-  [[76, 1.5], [74, 0.5], [72, 1]],
-  [[71, 1], [74, 1], [79, 1]],
-  [[79, 1], [78, 1], [76, 1]],
-  [[76, 1], [72, 1], [69, 1]],
-  [[78, 1], [76, 1], [74, 1]],
-  [[74, 1], [71, 1], [67, 1]],
-  [[69, 1], [72, 1], [66, 1]],
-];
-
-export function music(): Buf {
-  const beat = 60 / MUSIC_BPM;
-  const bars = PROGRESSION.length;
-  const n = secs(bars * 3 * beat);
-  const harp = new Float32Array(n);
-  const lead = new Float32Array(n);
-  let seed = 1;
-  for (let b = 0; b < bars; b++) {
-    const t0 = b * 3 * beat;
-    const [root, ...tones] = CHORDS[PROGRESSION[b]];
-    // 第一拍低音，二三拍輕撥和弦
-    mix(harp, pluck(root, 2.4, { bright: 0.35, decay: 0.998, seed: seed++ }), secs(t0), 0.9, true);
-    for (const beatNo of [1, 2]) {
-      tones.forEach((m, k) => {
-        // 稍微錯開，像手指撥弦
-        const at = t0 + beatNo * beat + k * 0.012;
-        mix(harp, pluck(m, 1.3, { bright: 0.45, seed: seed++ }), secs(at), 0.32, true);
-      });
-    }
-    let pos = 0;
-    for (const [m, len] of MELODY[b]) {
-      if (m) {
-        const at = t0 + pos * beat;
-        mix(lead, bell(m, Math.max(1.2, len * beat * 1.8), 0.55), secs(at), 1, true);
-        mix(lead, pluck(m, Math.max(0.8, len * beat * 1.4), { bright: 0.55, seed: seed++ }), secs(at), 0.45, true);
-      }
-      pos += len;
-    }
+/** 火漆印蓋下去：低沉的「咚」加一點紙張摩擦。 */
+export function stampSound(): Buf {
+  const out = new Float32Array(secs(0.35));
+  const thump = new Float32Array(secs(0.25));
+  for (let i = 0; i < thump.length; i++) {
+    const t = i / SAMPLE_RATE;
+    thump[i] = Math.sin(TAU * 95 * t * (1 - 0.35 * Math.min(1, t / 0.08))) * Math.exp(-t / 0.06);
   }
-  const dry = new Float32Array(n);
-  for (let i = 0; i < n; i++) dry[i] = harp[i] * 0.8 + lead[i] * 0.7;
-  const wet = reverb(dry, 1.05, 0.4, true);
-  for (let i = 0; i < n; i++) dry[i] += wet[i] * 0.45;
-  return normalize(dry, 0.7);
+  mix(out, thump, 0, 1);
+  const hit = envelope(noise(0.05, 77), 0.0005, 0.012);
+  biquad(hit, 'lp', 1400);
+  mix(out, hit, 0, 0.8);
+  const rub = envelope(noise(0.12, 78), 0.01, 0.04);
+  biquad(rub, 'bp', 2500, 0.8);
+  mix(out, rub, secs(0.015), 0.12);
+  return normalize(out, 0.85);
 }

@@ -3,9 +3,12 @@ import './style.css';
 import { applyDocumentLang, getLocale, LOCALES, onLocaleChange, setLocale, t, type Locale } from './i18n';
 import { findGame, GAMES } from './games/registry';
 import type { GameInstance } from './games/types';
+import { installAudioUnlock, onSoundChange, playClick, resumeAudio, setSoundEnabled, soundEnabled, suspendAudio } from './audio/audio';
 import { CAMPUS_SVG, CORNER_SVG, CREST_SVG, FLOURISH_SVG, LOCK_SVG, STARS_SVG, titleSvg } from './ui/scene';
 
 const CORNERS = ['tl', 'tr', 'bl', 'br'].map((c) => `<span class="panel__corner panel__corner--${c}">${CORNER_SVG}</span>`).join('');
+
+const SOUND_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="btn-sound__body" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/><g class="btn-sound__waves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></g><g class="btn-sound__x" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></g></svg>`;
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -117,14 +120,26 @@ function renderGame(gameId: string): void {
         <span class="btn-back__label"></span>
       </a>
       <h1 class="game-screen__title"></h1>
+      <button type="button" class="btn-sound" aria-pressed="false">${SOUND_ICON}</button>
     </div>
     <div class="panel"><div class="game-screen__stage"></div>${CORNERS}</div>
   `;
   const back = section.querySelector<HTMLElement>('.btn-back__label')!;
   const title = section.querySelector<HTMLElement>('.game-screen__title')!;
+  const soundBtn = section.querySelector<HTMLButtonElement>('.btn-sound')!;
+  const paintSound = () => {
+    const on = soundEnabled();
+    soundBtn.classList.toggle('is-off', !on);
+    soundBtn.setAttribute('aria-pressed', String(on));
+    soundBtn.setAttribute('aria-label', t(on ? 'common.soundOn' : 'common.soundOff'));
+    soundBtn.title = t(on ? 'common.soundOn' : 'common.soundOff');
+  };
+  soundBtn.addEventListener('click', () => setSoundEnabled(!soundEnabled()));
+  const offSound = onSoundChange(paintSound);
   const paintText = () => {
     back.textContent = t('common.back');
     title.textContent = t(game.nameKey);
+    paintSound();
   };
   paintText();
   main.replaceChildren(section);
@@ -142,6 +157,11 @@ function renderGame(gameId: string): void {
   instance.refreshText = () => {
     paintText();
     origRefresh?.();
+  };
+  const origDestroy = instance.destroy.bind(instance);
+  instance.destroy = () => {
+    offSound();
+    origDestroy();
   };
   instance.start();
 }
@@ -168,12 +188,26 @@ onLocaleChange(() => {
   else if (parseRoute().name === 'lobby') renderLobby();
 });
 
-// 切到背景時暫停遊戲（例如手機切 App）。
+// 切到背景時暫停遊戲（例如手機切 App），聲音也一起停。
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) suspendAudio();
+  else resumeAudio();
   if (!activeGame) return;
   if (document.hidden) activeGame.pause();
   else activeGame.resume();
 });
+
+// 按鈕點擊聲（Kai 2026-12-14）：所有按鈕與連結按鈕；翻翻樂的牌有自己的翻牌聲，不重複。
+installAudioUnlock();
+document.addEventListener(
+  'click',
+  (e) => {
+    const el = (e.target as Element | null)?.closest('button, a[href], select');
+    if (!el || el.closest('.fm-card') || el.classList.contains('btn-sound')) return;
+    playClick();
+  },
+  true,
+);
 
 window.addEventListener('hashchange', render);
 applyDocumentLang();
