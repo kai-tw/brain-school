@@ -259,12 +259,12 @@ def render_sfx(lib):
         mix(x, harp.note(m, 1.0, 0.5, 0.6 + 0.04 * k), int(k * 0.09 * SR), -0.2 + 0.13 * k, wrap=False)
     sfx['match'] = x
 
-    # 燒熔：輕刷鈸漸強（Kai 2026-12-14 從四個版本選 A），取前段、淡入淡出、柔和低通
-    a = load_wav(f'{lib}/Percussion/susCymb1-cresc-Short_v1.wav')[int(0.5 * SR):int(2.4 * SR)].copy()
-    fi, fo = int(0.2 * SR), int(0.8 * SR)
+    # 燒熔：弓擦鈸（Kai 2026-12-14 從四個版本改選 B），取前段、淡入淡出、柔和低通
+    a = load_wav(f'{lib}/Percussion/susCymb1-bow-2.wav')[int(0.2 * SR):int(1.7 * SR)].copy()
+    fi, fo = int(0.15 * SR), int(0.5 * SR)
     a[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)[:, None] ** 2
     a[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32)[:, None] ** 2
-    k = np.exp(-2 * np.pi * 4000 / SR)
+    k = np.exp(-2 * np.pi * 4500 / SR)
     for _ in range(2):
         z = np.zeros(2, np.float32)
         for i in range(len(a)):

@@ -1,5 +1,5 @@
 /**
- * 翻翻樂的聲音：配樂、翻牌、配對成功（豎琴 + 輕刷鈸漸強）、配對失敗、過關、火漆印。
+ * 翻翻樂的聲音：配樂、翻牌、配對成功（豎琴 + 弓擦鈸）、配對失敗、過關、火漆印。
  * 規格見 docs/specs/flip-match.md「音效與配樂」。
  */
 import { audioContext, bufferFrom, loadSound, play } from '../../../audio/audio';
@@ -69,7 +69,7 @@ export class FlipSound {
   match(): void {
     const g = this.samples.get('match');
     if (g) play(g, { gain: 0.7 });
-    // 燒熔：輕刷鈸漸強的真實錄音（Kai 2026-12-14 選 A）
+    // 燒熔：弓擦鈸的真實錄音（Kai 2026-12-14 選 B）
     const f = this.samples.get('burn');
     if (f) play(f, { gain: 0.32, delay: 0.05 });
   }
