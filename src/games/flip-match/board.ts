@@ -322,7 +322,7 @@ export class Board {
   private async warmUp(): Promise<void> {
     const back = await this.texture(this.backSrc);
     const flip = this.flipMesh(back, back, true);
-    const burn = this.burnMesh(back, [0.5, 0.5]);
+    const burn = this.burnMesh(back, [0.5, 0.5], [1, 2]);
     flip.mesh.alpha = burn.mesh.alpha = 0.001;
     this.fxLayer.addChild(flip.mesh, burn.mesh);
     this.app.render();
@@ -368,7 +368,7 @@ export class Board {
     return { mesh: new Mesh({ geometry: this.flipGeo(), shader }), shader };
   }
 
-  private burnMesh(face: Texture, origin: [number, number]) {
+  private burnMesh(face: Texture, origin: [number, number], seed: [number, number]) {
     const { w, h } = this.size;
     const shader = Shader.from({
       gl: { vertex: QUAD_VERT, fragment: BURN_FRAG, name: 'fm-burn' },
@@ -377,12 +377,33 @@ export class Board {
         burnUniforms: {
           uBurnT: { value: 0, type: 'f32' },
           uOrigin: { value: new Float32Array(origin), type: 'vec2<f32>' },
-          uSeed: { value: new Float32Array([Math.random() * 50, Math.random() * 50]), type: 'vec2<f32>' },
+          uSeed: { value: new Float32Array(seed), type: 'vec2<f32>' },
           uCard: { value: new Float32Array([w, h]), type: 'vec2<f32>' },
         },
       },
     });
     return { mesh: new Mesh({ geometry: this.quadGeo(), shader }), shader };
+  }
+
+  /** 牌的厚度（底下那一條）在翻牌、燒熔時用的單色圓角貼圖；翻開是金褐色、蓋著是深藍。 */
+  private edgeTex = new Map<string, Texture>();
+  private edgeTexture(color = '#8a6a2a'): Texture {
+    const { w, h } = this.size;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const old = this.edgeTex.get(color);
+    if (old && old.width === Math.round(w * dpr)) return old;
+    const c = document.createElement('canvas');
+    c.width = Math.max(2, Math.round(w * dpr));
+    c.height = Math.max(2, Math.round(h * dpr));
+    const g = c.getContext('2d')!;
+    g.fillStyle = color;
+    g.beginPath();
+    g.roundRect(0, 0, c.width, c.height, RADIUS * dpr);
+    g.fill();
+    old?.destroy(true);
+    const tex = Texture.from(c);
+    this.edgeTex.set(color, tex);
+    return tex;
   }
 
   /** 網格依牌的尺寸建一次就重複使用。 */
@@ -409,7 +430,11 @@ export class Board {
     const { w, h } = this.size;
     const { mesh, shader } = this.flipMesh(back, face, toOpen);
     mesh.position.copyFrom(v.node.position);
-    this.fxLayer.addChild(mesh);
+    // 牌的厚度跟著一起扭轉：同一個翻牌網格、往下錯開 3px，背面深藍、正面金褐
+    // （Kai 2026-12-14：翻牌時厚度要等翻完才出現很怪）
+    const edge = this.flipMesh(this.edgeTexture('#0a1230'), this.edgeTexture('#8a6a2a'), toOpen);
+    edge.mesh.position.set(v.node.x, v.node.y + 3);
+    this.fxLayer.addChild(edge.mesh, mesh);
     v.node.visible = false;
     let ms = 0;
     await new Promise<void>((resolve) => {
@@ -417,6 +442,7 @@ export class Board {
         ms += dt * (1000 / 60);
         const t = reduceMotion() ? 1 : Math.min(1, ms / FLIP_MS);
         shader.resources.flipUniforms.uniforms.uT = t;
+        edge.shader.resources.flipUniforms.uniforms.uT = t;
         if (t < 1) return true;
         resolve();
         return false;
@@ -428,6 +454,8 @@ export class Board {
     v.node.visible = !v.gone;
     mesh.destroy();
     shader.destroy();
+    edge.mesh.destroy();
+    edge.shader.destroy();
     this.render();
   }
 
@@ -490,9 +518,13 @@ export class Board {
     const face = await this.texture(this.faces[i]);
     const { w, h } = this.size;
     const origin: [number, number] = [Math.random(), 0.6 + Math.random() * 0.4];
-    const { mesh, shader } = this.burnMesh(face, origin);
+    const seed: [number, number] = [Math.random() * 50, Math.random() * 50];
+    const { mesh, shader } = this.burnMesh(face, origin, seed);
     mesh.position.copyFrom(v.node.position);
-    this.fxLayer.addChild(mesh);
+    // 牌的厚度：同一道火線、往下錯開 3px，跟正面一起燒掉（Kai 2026-12-14：燒的時候厚度不見很怪）
+    const edge = this.burnMesh(this.edgeTexture(), origin, seed);
+    edge.mesh.position.set(v.node.x, v.node.y + 3);
+    this.fxLayer.addChild(edge.mesh, mesh);
     v.gone = true;
     v.node.visible = false;
     const left = v.node.x - w / 2;
@@ -505,6 +537,7 @@ export class Board {
         const rm = reduceMotion();
         const t = Math.min(1, ms / (rm ? 300 : BURN_MS));
         shader.resources.burnUniforms.uniforms.uBurnT = t;
+        edge.shader.resources.burnUniforms.uniforms.uBurnT = t;
         if (t < 0.95 && !rm) {
           // 沿著目前燒到的那一圈冒出火星，燒焦處掉出灰燼。灰燼只在燒的過程中產生，
           // 燒完不再補一陣（Kai 2026-12-14：燒完後又冒一次灰很突兀）。
@@ -518,7 +551,7 @@ export class Board {
             else if (Math.random() < 0.5) parts.push(this.spawn(left + ux * w, top + uy * h, false));
           }
         }
-        if (t >= 1) mesh.visible = false;
+        if (t >= 1) mesh.visible = edge.mesh.visible = false;
         for (let k = parts.length - 1; k >= 0; k--) {
           const p = parts[k];
           p.life += dt;
@@ -541,6 +574,8 @@ export class Board {
     });
     mesh.destroy();
     shader.destroy();
+    edge.mesh.destroy();
+    edge.shader.destroy();
   }
 
   destroy() {
