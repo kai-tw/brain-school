@@ -253,10 +253,10 @@ def render_sfx(lib):
     ir = reverb_ir(1.6)
     sfx = {}
 
-    # 配對成功：鐵琴往上琶音（G 大調）
+    # 配對成功：豎琴輕輕往上撥四個音（Kai 2026-12-14：鐵琴太亮，改得跟配對失敗一樣柔和）
     x = np.zeros((int(1.8 * SR), 2), np.float32)
-    for k, m in enumerate([79, 83, 86, 91]):
-        mix(x, glock.note(m, 1.2, 0.4, 0.7 - 0.05 * k), int(k * 0.075 * SR), -0.3 + 0.2 * k, wrap=False)
+    for k, m in enumerate([67, 71, 74, 79]):
+        mix(x, harp.note(m, 1.0, 0.5, 0.6 + 0.04 * k), int(k * 0.09 * SR), -0.2 + 0.13 * k, wrap=False)
     sfx['match'] = x
 
     # 過關：豎琴往上刷兩個八度 + 鐵琴和弦

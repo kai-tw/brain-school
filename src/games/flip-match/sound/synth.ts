@@ -231,33 +231,31 @@ export function flipSound(open = true, variant = 0): Buf {
 
 /** 配對成功時的魔法火焰：呼嘯、火花劈啪與細碎閃光，長度配合燒熔動畫（鐵琴琶音用真實錄音另外播）。 */
 export function fireSound(): Buf {
+  // Kai 2026-12-14：原本的火花和閃光太刺耳 → 只留溫和的低頻火焰「呼——」，加一點悶悶的柴火聲
   const dur = 1.5;
   const out = new Float32Array(secs(dur));
-  // 火焰：低通雜訊逐漸變亮、變大再消失
   const fire = noise(1.3, 33);
-  biquad(fire, 'lp', (i) => 400 + 2200 * Math.sin(Math.PI * Math.min(1, i / fire.length)), 0.9);
+  biquad(fire, 'lp', (i) => 280 + 650 * Math.sin(Math.PI * Math.min(1, i / fire.length)), 0.7);
+  biquad(fire, 'hp', 90);
+  // 火焰的起伏：慢慢的不規則晃動
+  const wob = rng(34);
+  let w = 0;
   for (let i = 0; i < fire.length; i++) {
+    if ((i & 255) === 0) w += (wob() * 0.5 - w) * 0.3;
     const t = i / fire.length;
-    fire[i] *= Math.pow(Math.sin(Math.PI * t), 1.5) * 0.9;
+    fire[i] *= Math.pow(Math.sin(Math.PI * t), 1.8) * (0.85 + w * 0.3);
   }
-  mix(out, fire, secs(0.2), 0.55);
-  // 火花劈啪：隨機的短促高頻點
+  mix(out, fire, secs(0.15), 1);
+  // 柴火聲：稀疏、悶悶的小爆裂（低通，不刺耳）
   const r = rng(44);
-  for (let k = 0; k < 26; k++) {
-    const at = 0.25 + Math.abs(r()) * 0.95;
-    const c = envelope(noise(0.012, 50 + k), 0.0005, 0.002);
-    biquad(c, 'hp', 3000 + Math.abs(r()) * 3000);
-    mix(out, c, secs(at), 0.25 + Math.abs(r()) * 0.3);
+  for (let k = 0; k < 10; k++) {
+    const at = 0.35 + Math.abs(r()) * 0.8;
+    const c = envelope(noise(0.03, 50 + k), 0.002, 0.008);
+    biquad(c, 'bp', 700 + Math.abs(r()) * 500, 0.9);
+    biquad(c, 'lp', 1600);
+    mix(out, c, secs(at), 0.12 + Math.abs(r()) * 0.1);
   }
-  // 細碎閃光（高頻顫音）
-  const shimmer = noise(1.1, 55);
-  biquad(shimmer, 'hp', 7000);
-  for (let i = 0; i < shimmer.length; i++) {
-    const t = i / SAMPLE_RATE;
-    shimmer[i] *= Math.exp(-t / 0.4) * (0.5 + 0.5 * Math.sin(TAU * 13 * t));
-  }
-  mix(out, shimmer, secs(0.05), 0.12);
-  return normalize(withRoom(out, 0.35, 0.9, 0.5), 0.85);
+  return normalize(withRoom(out, 0.3, 0.9, 0.5), 0.7);
 }
 
 

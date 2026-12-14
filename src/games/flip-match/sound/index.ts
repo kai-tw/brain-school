@@ -1,5 +1,5 @@
 /**
- * 翻翻樂的聲音：配樂、翻牌、配對成功（鐵琴 + 魔法火焰）、配對失敗、過關、火漆印。
+ * 翻翻樂的聲音：配樂、翻牌、配對成功（豎琴 + 魔法火焰）、配對失敗、過關、火漆印。
  * 規格見 docs/specs/flip-match.md「音效與配樂」。
  */
 import { audioContext, bufferFrom, loadSound, play } from '../../../audio/audio';
@@ -67,9 +67,9 @@ export class FlipSound {
 
   match(): void {
     const g = this.samples.get('match');
-    if (g) play(g, { gain: 0.8 });
+    if (g) play(g, { gain: 0.7 });
     const f = this.synth.get('fire');
-    if (f) play(f, { gain: 0.6, delay: 0.05 });
+    if (f) play(f, { gain: 0.45, delay: 0.05 });
   }
 
   miss(): void {
