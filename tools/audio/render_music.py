@@ -10,7 +10,7 @@
 用法：
   git clone --filter=blob:none --no-checkout https://github.com/sgossner/VSCO-2-CE /tmp/vsco
   cd /tmp/vsco && git sparse-checkout set --no-cone '/Strings/Harp/' '/Percussion/Glock/' \
-      '/Woodwinds/Flute/susvib/' '/Strings/Viola Section/*susvib*' '/VSCO 1 Percussion/varWood/wood_click*' '/Percussion/susCymb1-cresc-*' \
+      '/Woodwinds/Flute/susvib/' '/Strings/Viola Section/*susvib*' '/VSCO 1 Percussion/varWood/wood_click*' '/Percussion/susCymb1-bow-*' \
       && git checkout HEAD
   python3 tools/audio/render_music.py /tmp/vsco out_dir
 需要 numpy 與 ffmpeg。
