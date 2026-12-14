@@ -191,10 +191,10 @@ export function flipSound(open = true, variant = 0): Buf {
   const air = noise(0.62, seed + 2);
   const rate = new Float32Array(airLen);
   for (let i = 0; i < airLen; i++) rate[i] = twistRate(i / SAMPLE_RATE);
-  biquad(air, 'bp', (i) => (450 + 1100 * rate[i]) * tone, 0.7);
-  biquad(air, 'lp', 3200);
+  biquad(air, 'bp', (i) => (400 + 700 * rate[i]) * tone, 0.7);
+  biquad(air, 'lp', 2200);
   for (let i = 0; i < airLen; i++) air[i] *= Math.pow(rate[i], 1.3);
-  mix(out, air, 0, 1.0);
+  mix(out, air, 0, 0.5);
   // 紙張彎曲：稀疏的細小沙沙聲，只在轉得快的時候出現
   const r = rng(seed + 3);
   const rustle = new Float32Array(airLen);
@@ -202,7 +202,7 @@ export function flipSound(open = true, variant = 0): Buf {
     if ((r() + 1) / 2 < 0.06 * rate[i]) rustle[i] = r() * rate[i];
   }
   biquad(rustle, 'bp', 2800 * tone, 0.8);
-  mix(out, rustle, 0, 0.15);
+  mix(out, rustle, 0, 0.08);
 
   // 3. 落桌
   const land = secs(0.6);
