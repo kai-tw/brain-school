@@ -1,5 +1,5 @@
 /**
- * 翻翻樂的聲音：配樂、翻牌、配對成功（豎琴 + 魔法火焰）、配對失敗、過關、火漆印。
+ * 翻翻樂的聲音：配樂、翻牌、配對成功（豎琴 + 輕刷鈸漸強）、配對失敗、過關、火漆印。
  * 規格見 docs/specs/flip-match.md「音效與配樂」。
  */
 import { audioContext, bufferFrom, loadSound, play } from '../../../audio/audio';
@@ -7,13 +7,14 @@ import musicUrl from './audio/music.mp3?url';
 import matchUrl from './audio/match.mp3?url';
 import missUrl from './audio/miss.mp3?url';
 import winUrl from './audio/win.mp3?url';
+import burnUrl from './audio/burn.mp3?url';
 
 /** music.mp3 前後各墊 0.5 秒，循環點設在墊片之後，解碼器在開頭補靜音也不會斷（見 tools/audio/render_music.py）。 */
 const MUSIC_PAD = 0.5;
 const MUSIC_LOOP = 57.6;
 
-type Synth = `flipOpen${0 | 1 | 2}` | `flipClose${0 | 1 | 2}` | 'fire' | 'stamp';
-type Sample = 'match' | 'miss' | 'win';
+type Synth = `flipOpen${0 | 1 | 2}` | `flipClose${0 | 1 | 2}` | 'stamp';
+type Sample = 'match' | 'miss' | 'win' | 'burn';
 
 export class FlipSound {
   private synth = new Map<Synth, AudioBuffer>();
@@ -40,7 +41,7 @@ export class FlipSound {
     } catch (err) {
       console.warn('[flip-match] 音效合成失敗', err);
     }
-    const files: [Sample, string][] = [['match', matchUrl], ['miss', missUrl], ['win', winUrl]];
+    const files: [Sample, string][] = [['match', matchUrl], ['miss', missUrl], ['win', winUrl], ['burn', burnUrl]];
     for (const [k, url] of files) {
       loadSound(url)
         .then((b) => this.samples.set(k, b))
@@ -68,8 +69,9 @@ export class FlipSound {
   match(): void {
     const g = this.samples.get('match');
     if (g) play(g, { gain: 0.7 });
-    const f = this.synth.get('fire');
-    if (f) play(f, { gain: 0.45, delay: 0.05 });
+    // 燒熔：輕刷鈸漸強的真實錄音（Kai 2026-12-14 選 A）
+    const f = this.samples.get('burn');
+    if (f) play(f, { gain: 0.32, delay: 0.05 });
   }
 
   miss(): void {

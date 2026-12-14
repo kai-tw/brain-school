@@ -1,4 +1,4 @@
-// 翻翻樂裡用程式即時合成的聲音：翻牌、魔法火焰、火漆印。
+// 翻翻樂裡用程式即時合成的聲音：翻牌、火漆印。
 // 這個檔只做純數學運算，輸出 Float32Array 單聲道取樣，
 // 可以在 Web Worker 裡跑，也可以在 Node 裡跑來產生試聽檔。
 
@@ -87,42 +87,6 @@ function envelope(x: Buf, attack: number, decay: number, curve = 1): Buf {
   return x;
 }
 
-/** 簡單的 Schroeder 殘響（4 組梳狀 + 2 組全通），回傳濕訊號。 */
-function reverb(x: Buf, size = 1, damp = 0.35, wrap = false): Buf {
-  const combs = [1557, 1617, 1491, 1422].map((d) => Math.round((d * size * SAMPLE_RATE) / 44100));
-  const out = new Float32Array(x.length);
-  const passes = wrap ? 2 : 1; // 循環音樂跑兩輪，讓殘響尾巴接回開頭
-  for (const d of combs) {
-    const buf = new Float32Array(d);
-    let p = 0;
-    let store = 0;
-    const fb = 0.8;
-    for (let pass = 0; pass < passes; pass++) {
-      for (let i = 0; i < x.length; i++) {
-        const y = buf[p];
-        store = y * (1 - damp) + store * damp;
-        buf[p] = x[i] + store * fb;
-        p = p + 1 >= d ? 0 : p + 1;
-        if (pass === passes - 1) out[i] += y * 0.25;
-      }
-    }
-  }
-  for (const d of [556, 441].map((v) => Math.round((v * SAMPLE_RATE) / 44100))) {
-    const buf = new Float32Array(d);
-    let p = 0;
-    for (let pass = 0; pass < passes; pass++) {
-      for (let i = 0; i < out.length; i++) {
-        const b = buf[p];
-        const y = -out[i] + b;
-        buf[p] = out[i] + b * 0.5;
-        p = p + 1 >= d ? 0 : p + 1;
-        out[i] = y;
-      }
-    }
-  }
-  return out;
-}
-
 function normalize(x: Buf, peak: number): Buf {
   let m = 0;
   for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i]));
@@ -133,15 +97,6 @@ function normalize(x: Buf, peak: number): Buf {
   return x;
 }
 
-function withRoom(dry: Buf, wet: number, size = 0.8, tail = 0.6): Buf {
-  const out = new Float32Array(dry.length + secs(tail));
-  out.set(dry);
-  const r = reverb(out, size);
-  for (let i = 0; i < out.length; i++) out[i] += r[i] * wet;
-  const rel = secs(Math.min(tail, 0.3));
-  for (let i = 0; i < rel; i++) out[out.length - 1 - i] *= i / rel;
-  return out;
-}
 
 // ---------------------------------------------------------------- 音效
 
@@ -228,36 +183,6 @@ export function flipSound(open = true, variant = 0): Buf {
   biquad(out, 'lp', 3500);
   return normalize(out, open ? 0.6 : 0.5);
 }
-
-/** 配對成功時的魔法火焰：呼嘯、火花劈啪與細碎閃光，長度配合燒熔動畫（鐵琴琶音用真實錄音另外播）。 */
-export function fireSound(): Buf {
-  // Kai 2026-12-14：原本的火花和閃光太刺耳 → 只留溫和的低頻火焰「呼——」，加一點悶悶的柴火聲
-  const dur = 1.5;
-  const out = new Float32Array(secs(dur));
-  const fire = noise(1.3, 33);
-  biquad(fire, 'lp', (i) => 280 + 650 * Math.sin(Math.PI * Math.min(1, i / fire.length)), 0.7);
-  biquad(fire, 'hp', 90);
-  // 火焰的起伏：慢慢的不規則晃動
-  const wob = rng(34);
-  let w = 0;
-  for (let i = 0; i < fire.length; i++) {
-    if ((i & 255) === 0) w += (wob() * 0.5 - w) * 0.3;
-    const t = i / fire.length;
-    fire[i] *= Math.pow(Math.sin(Math.PI * t), 1.8) * (0.85 + w * 0.3);
-  }
-  mix(out, fire, secs(0.15), 1);
-  // 柴火聲：稀疏、悶悶的小爆裂（低通，不刺耳）
-  const r = rng(44);
-  for (let k = 0; k < 10; k++) {
-    const at = 0.35 + Math.abs(r()) * 0.8;
-    const c = envelope(noise(0.03, 50 + k), 0.002, 0.008);
-    biquad(c, 'bp', 700 + Math.abs(r()) * 500, 0.9);
-    biquad(c, 'lp', 1600);
-    mix(out, c, secs(at), 0.12 + Math.abs(r()) * 0.1);
-  }
-  return normalize(withRoom(out, 0.3, 0.9, 0.5), 0.7);
-}
-
 
 /** 火漆印蓋下去：低沉的「咚」加一點紙張摩擦。 */
 export function stampSound(): Buf {

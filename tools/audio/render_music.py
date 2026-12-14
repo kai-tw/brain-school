@@ -10,7 +10,7 @@
 用法：
   git clone --filter=blob:none --no-checkout https://github.com/sgossner/VSCO-2-CE /tmp/vsco
   cd /tmp/vsco && git sparse-checkout set --no-cone '/Strings/Harp/' '/Percussion/Glock/' \
-      '/Woodwinds/Flute/susvib/' '/Strings/Viola Section/*susvib*' '/VSCO 1 Percussion/varWood/wood_click*' \
+      '/Woodwinds/Flute/susvib/' '/Strings/Viola Section/*susvib*' '/VSCO 1 Percussion/varWood/wood_click*' '/Percussion/susCymb1-cresc-*' \
       && git checkout HEAD
   python3 tools/audio/render_music.py /tmp/vsco out_dir
 需要 numpy 與 ffmpeg。
@@ -259,6 +259,19 @@ def render_sfx(lib):
         mix(x, harp.note(m, 1.0, 0.5, 0.6 + 0.04 * k), int(k * 0.09 * SR), -0.2 + 0.13 * k, wrap=False)
     sfx['match'] = x
 
+    # 燒熔：輕刷鈸漸強（Kai 2026-12-14 從四個版本選 A），取前段、淡入淡出、柔和低通
+    a = load_wav(f'{lib}/Percussion/susCymb1-cresc-Short_v1.wav')[int(0.5 * SR):int(2.4 * SR)].copy()
+    fi, fo = int(0.2 * SR), int(0.8 * SR)
+    a[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)[:, None] ** 2
+    a[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32)[:, None] ** 2
+    k = np.exp(-2 * np.pi * 4000 / SR)
+    for _ in range(2):
+        z = np.zeros(2, np.float32)
+        for i in range(len(a)):
+            z = (1 - k) * a[i] + k * z
+            a[i] = z
+    sfx['burn'] = a
+
     # 過關：豎琴往上刷兩個八度 + 鐵琴和弦
     x = np.zeros((int(3.2 * SR), 2), np.float32)
     scale = [55, 57, 59, 60, 62, 64, 66, 67, 69, 71, 72, 74, 76, 78, 79]
@@ -288,7 +301,7 @@ def render_sfx(lib):
 
     out = {}
     for k, x in sfx.items():
-        wet_amount = 0.0 if k == 'click' else 0.3
+        wet_amount = 0.0 if k in ('click', 'burn') else 0.3
         y = convolve_tail(x, ir)
         y[:len(x)] += x * (1 - wet_amount) - x * 0  # 乾聲
         y = y * wet_amount + np.pad(x, ((0, len(ir)), (0, 0))) * (1 - wet_amount) if wet_amount else x

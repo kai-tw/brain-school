@@ -19,6 +19,6 @@ MIT 授權素材的完整授權條文隨網站一起發布：`public/licenses/fl
 
 | 素材 | 來源 | 授權 |
 | --- | --- | --- |
-| 翻翻樂的翻牌聲與魔法火焰聲 | 自製：以程式即時合成（`src/games/flip-match/sound/synth.ts`） | 依 ASSETS_LICENSE.md 保留權利 |
+| 翻翻樂的翻牌聲與火漆印聲 | 自製：以程式即時合成（`src/games/flip-match/sound/synth.ts`） | 依 ASSETS_LICENSE.md 保留權利 |
 | 翻翻樂配樂小步舞曲（曲子） | 原創作曲，旋律與和弦寫在 `tools/audio/render_music.py` | 依 ASSETS_LICENSE.md 保留權利 |
-| 配樂與音效用到的樂器錄音（豎琴、長笛、中提琴群、鐵琴、木頭打擊樂） | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)（Versilian Studios），用 `tools/audio/render_music.py` 混音輸出 | CC0 1.0 |
+| 配樂與音效用到的樂器錄音（豎琴、長笛、中提琴群、鐵琴、懸吊鈸、木頭打擊樂） | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)（Versilian Studios），用 `tools/audio/render_music.py` 混音輸出 | CC0 1.0 |
