@@ -18,7 +18,9 @@ const FLIP_MS = 620;
 const COLS = 4;
 const ROWS = 6;
 /** 翻錯時兩張牌停留多久再蓋回（毫秒）。 */
-const MISMATCH_DELAY = 1000;
+/** 配錯後兩張牌翻完、停多久再蓋回（Kai 轉達玩家回饋 2026-12-14：原本 1 秒太久）。
+ *  等待中點別張牌會立刻蓋回並翻開新的那張，手快的人不用等。 */
+const MISMATCH_DELAY = 600;
 
 /** 每種牌面轉成 data URL 一次就好；用 <img> 顯示，SVG 裡的 id 才不會在頁面上互相衝突。 */
 const faceUrls = new Map<string, string>();
@@ -137,6 +139,7 @@ export const flipMatch: GameModule = {
 
     function deal() {
       clearTimeout(pending);
+      closeMismatch = null;
       sound.stopMusic(0.4);
       timer.reset();
       opened = [];
@@ -184,7 +187,11 @@ export const flipMatch: GameModule = {
       return fallbackFlip(card.el, swap);
     }
 
+    /** 配錯後等待蓋回時，可以提早蓋回的函式。 */
+    let closeMismatch: (() => void) | null = null;
+
     function flip(card: Card, index: number) {
+      if (closeMismatch && !card.open && !card.matched) closeMismatch();
       if (busy || finished || card.open || card.matched) return;
       if (!timer.running && !timer.elapsed()) {
         timer.start();
@@ -223,12 +230,17 @@ export const flipMatch: GameModule = {
         flipped.then(() => {
           // 配錯只播提示音、停一下再蓋回去；不抖動（Kai 轉達玩家回饋 2026-12-14）
           sound.miss();
-          pending = window.setTimeout(() => {
+          const myCards = cards;
+          closeMismatch = () => {
+            clearTimeout(pending);
+            closeMismatch = null;
+            if (myCards !== cards) return;
             for (const c of [a, b]) {
               void setOpen(c, cards.indexOf(c), false);
             }
             busy = false;
-          }, MISMATCH_DELAY);
+          };
+          pending = window.setTimeout(closeMismatch, MISMATCH_DELAY);
         });
       }
     }
