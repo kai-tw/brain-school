@@ -3,8 +3,12 @@ import { SAMPLE_RATE, fireSound, flipSound, stampSound } from './synth';
 
 self.onmessage = () => {
   const sounds = {
-    flipOpen: flipSound(true),
-    flipClose: flipSound(false),
+    flipOpen0: flipSound(true, 0),
+    flipOpen1: flipSound(true, 1),
+    flipOpen2: flipSound(true, 2),
+    flipClose0: flipSound(false, 0),
+    flipClose1: flipSound(false, 1),
+    flipClose2: flipSound(false, 2),
     fire: fireSound(),
     stamp: stampSound(),
   };

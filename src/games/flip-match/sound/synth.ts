@@ -171,9 +171,10 @@ function twistRate(t: number): number {
  * 3. 落桌（約 0.6 秒）：先擠出一小股空氣，再「啪」一聲平放在桌上，帶一下很小的回彈
  * open=false 是蓋回去，稍微輕一點、低一點。
  */
-export function flipSound(open = true): Buf {
-  const seed = open ? 11 : 12;
-  const tone = open ? 1 : 0.88;
+export function flipSound(open = true, variant = 0): Buf {
+  // 每個版本換一組亂數、音高差一點點，輪流播比較不會聽膩（Kai 2026-12-14：翻多了會煩）
+  const seed = (open ? 11 : 12) + variant * 100;
+  const tone = (open ? 1 : 0.88) * (1 + (variant - 1) * 0.04);
   const out = new Float32Array(secs(0.78));
 
   // 1. 拿起
@@ -184,9 +185,6 @@ export function flipSound(open = true): Buf {
   }
   biquad(lift, 'bp', 1800 * tone, 0.9);
   mix(out, lift, 0, 0.18);
-  const tick = envelope(noise(0.01, seed + 1), 0.0003, 0.0015);
-  biquad(tick, 'bp', 2600 * tone, 1.2);
-  mix(out, tick, secs(0.045), 0.25);
 
   // 2. 空中扭轉：風聲的音量和音高跟著轉速走
   const airLen = secs(0.62);
@@ -196,15 +194,15 @@ export function flipSound(open = true): Buf {
   biquad(air, 'bp', (i) => (450 + 1100 * rate[i]) * tone, 0.7);
   biquad(air, 'lp', 3200);
   for (let i = 0; i < airLen; i++) air[i] *= Math.pow(rate[i], 1.3);
-  mix(out, air, 0, 1.5);
+  mix(out, air, 0, 1.0);
   // 紙張彎曲：稀疏的細小沙沙聲，只在轉得快的時候出現
   const r = rng(seed + 3);
   const rustle = new Float32Array(airLen);
   for (let i = 0; i < airLen; i++) {
     if ((r() + 1) / 2 < 0.06 * rate[i]) rustle[i] = r() * rate[i];
   }
-  biquad(rustle, 'bp', 3500 * tone, 0.8);
-  mix(out, rustle, 0, 0.35);
+  biquad(rustle, 'bp', 2800 * tone, 0.8);
+  mix(out, rustle, 0, 0.15);
 
   // 3. 落桌
   const land = secs(0.6);
@@ -215,20 +213,20 @@ export function flipSound(open = true): Buf {
   }
   biquad(puff, 'lp', 900);
   mix(out, puff, land - puff.length, 0.35);
-  const slap = envelope(noise(0.04, seed + 5), 0.0005, 0.007);
-  biquad(slap, 'bp', 1500 * tone, 0.6);
-  mix(out, slap, land, 1.2);
+  // 落桌放軟：起音慢一點、頻率低一點，像牌輕輕放下而不是拍在桌上
+  const slap = envelope(noise(0.05, seed + 5), 0.003, 0.012);
+  biquad(slap, 'bp', 900 * tone, 0.7);
+  mix(out, slap, land, 0.7);
   const body = new Float32Array(secs(0.06));
   for (let i = 0; i < body.length; i++) {
     const t = i / SAMPLE_RATE;
-    body[i] = Math.sin(TAU * 210 * tone * t * (1 - 0.25 * Math.min(1, t / 0.03))) * Math.exp(-t / 0.014);
+    body[i] = Math.sin(TAU * 170 * tone * t * (1 - 0.25 * Math.min(1, t / 0.03))) * Math.exp(-t / 0.014);
   }
-  mix(out, body, land, 0.5);
-  const bounce = envelope(noise(0.015, seed + 6), 0.0004, 0.003);
-  biquad(bounce, 'bp', 1900 * tone, 0.8);
-  mix(out, bounce, land + secs(0.028), 0.3);
+  mix(out, body, land, 0.45);
 
-  return normalize(out, open ? 0.8 : 0.65);
+  // 整體再收掉高頻，聽起來比較圓
+  biquad(out, 'lp', 3500);
+  return normalize(out, open ? 0.6 : 0.5);
 }
 
 /** 配對成功時的魔法火焰：呼嘯、火花劈啪與細碎閃光，長度配合燒熔動畫（鐵琴琶音用真實錄音另外播）。 */

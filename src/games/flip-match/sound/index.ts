@@ -12,7 +12,7 @@ import winUrl from './audio/win.mp3?url';
 const MUSIC_PAD = 0.5;
 const MUSIC_LOOP = 57.6;
 
-type Synth = 'flipOpen' | 'flipClose' | 'fire' | 'stamp';
+type Synth = `flipOpen${0 | 1 | 2}` | `flipClose${0 | 1 | 2}` | 'fire' | 'stamp';
 type Sample = 'match' | 'miss' | 'win';
 
 export class FlipSound {
@@ -54,9 +54,15 @@ export class FlipSound {
       .catch(() => undefined);
   }
 
+  private lastFlip = -1;
+
+  /** 翻牌聲：三個版本隨機輪流（不連續兩次同一個），音量壓低，翻多了也不吵。 */
   flip(open: boolean): void {
-    const b = this.synth.get(open ? 'flipOpen' : 'flipClose');
-    if (b) play(b, { gain: open ? 0.75 : 0.6 });
+    let v = Math.floor(Math.random() * 3);
+    if (v === this.lastFlip) v = (v + 1) % 3;
+    this.lastFlip = v;
+    const b = this.synth.get(`${open ? 'flipOpen' : 'flipClose'}${v as 0 | 1 | 2}`);
+    if (b) play(b, { gain: open ? 0.5 : 0.4 });
   }
 
   match(): void {
