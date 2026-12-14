@@ -10,8 +10,10 @@
   --gold-dark: #7d5e22;
   --burgundy: #8c2f39;
   --ink-soft: #4a5672;
-  --serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', Georgia, serif;
-  --sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  /* 英文用 Cinzel（羅馬碑文大寫）當標題、Cormorant Garamond 當內文；中文一律 Noto Serif TC（明體）。 */
+  --display: 'Cinzel', 'Noto Serif TC', 'Songti TC', serif;
+  --serif: 'Cormorant Garamond', 'Noto Serif TC', 'Songti TC', 'PMingLiU', Georgia, serif;
+  --sans: var(--serif);
   /* 金屬金：亮暗交錯的漸層，背景位置移動時會有反光流過。 */
   --metal-gold: linear-gradient(120deg, #7d5a1c 0%, #e9c870 14%, #fff6d0 24%, #c9962e 36%, #f4dc94 50%, #a8741f 62%, #fff3c4 74%, #d4a646 86%, #7d5a1c 100%);
   --gold-glow: 0 0 10px rgba(255, 214, 120, .45), 0 0 22px rgba(226, 191, 106, .25);
@@ -73,7 +75,7 @@ body[data-screen='play'] .scene__campus { opacity: .35; }
   padding: max(14px, env(safe-area-inset-top)) 18px 0;
 }
 .top__home { min-height: 44px; display: flex; align-items: center; }
-.top__title { font-family: var(--serif); font-weight: 900; font-size: 1.15rem; letter-spacing: .15em; color: var(--gold); }
+.top__title { font-family: var(--display); font-weight: 900; font-size: 1.15rem; letter-spacing: .15em; color: var(--gold); }
 body[data-screen='lobby'] .top__title { visibility: hidden; }
 .top__lang select {
   appearance: none; -webkit-appearance: none;
@@ -93,8 +95,12 @@ body[data-screen='lobby'] .top__title { visibility: hidden; }
 
 /* ── 大廳 ── */
 .lobby__logo { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.crest { width: 88px; height: auto; animation: halo 4s ease-in-out infinite; }
+.crest { width: 112px; height: auto; animation: halo 4s ease-in-out infinite; }
 .flourish { width: min(240px, 64vw); height: auto; margin-top: -6px; }
+.motto {
+  margin: -4px 0 2px; font-family: 'Cinzel', serif; font-weight: 600;
+  font-size: .72rem; letter-spacing: .4em; color: var(--gold); opacity: .85;
+}
 .lobby__title { margin: -10px 0 0; line-height: 0; }
 .game-title { width: min(300px, 80vw); height: auto; }
 .ribbon {
@@ -125,12 +131,12 @@ body[data-screen='lobby'] .top__title { visibility: hidden; }
   content: ''; position: absolute; inset: 7px; border-radius: 19px;
   border: 1px solid rgba(169, 125, 40, .55); pointer-events: none;
 }
-.panel__corner { position: absolute; width: 34px; height: 34px; pointer-events: none; }
+.panel__corner { position: absolute; width: 48px; height: 48px; pointer-events: none; }
 .panel__corner svg { width: 100%; height: 100%; display: block; }
-.panel__corner--tl { top: 10px; left: 10px; }
-.panel__corner--tr { top: 10px; right: 10px; transform: scaleX(-1); }
-.panel__corner--bl { bottom: 10px; left: 10px; transform: scaleY(-1); }
-.panel__corner--br { bottom: 10px; right: 10px; transform: scale(-1, -1); }
+.panel__corner--tl { top: 4px; left: 4px; }
+.panel__corner--tr { top: 4px; right: 4px; transform: scaleX(-1); }
+.panel__corner--bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
+.panel__corner--br { bottom: 4px; right: 4px; transform: scale(-1, -1); }
 .panel__plaque {
   position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
   margin: 0; min-width: 160px; height: 42px; padding: 0 20px;
@@ -141,7 +147,7 @@ body[data-screen='lobby'] .top__title { visibility: hidden; }
   background-size: 100% 100%, 300% 300%;
   animation: sheen 6s ease-in-out infinite alternate;
   box-shadow: 0 4px 0 #3d0f16, var(--gold-glow);
-  font-family: var(--serif); font-weight: 900; font-size: 1.05rem; letter-spacing: .35em; color: #fbe9c6;
+  font-family: var(--display); font-weight: 700; font-size: 1.05rem; letter-spacing: .35em; color: #fbe9c6;
   white-space: nowrap;
 }
 
@@ -174,8 +180,8 @@ a.game-tile:active .game-tile__icon {
   transform: translateY(6px);
   box-shadow: 0 2px 0 var(--navy-deep), 0 6px 10px rgba(0, 0, 0, .4), inset 0 3px 0 rgba(255, 255, 255, .28);
 }
-.game-tile__name { font-family: var(--serif); font-weight: 900; font-size: 1.2rem; }
-.game-tile__desc { font-size: .8rem; line-height: 1.5; color: var(--ink-soft); }
+.game-tile__name { font-family: var(--display); font-weight: 700; font-size: 1.2rem; }
+.game-tile__desc { font-size: .85rem; line-height: 1.5; color: var(--ink-soft); }
 .game-tile--locked { color: #6e6247; }
 .game-tile--locked .game-tile__icon {
   background: rgba(31, 47, 79, .07); border: 3px dashed #9c8650; box-shadow: none; animation: none; color: #9c8650;
@@ -195,19 +201,27 @@ a.game-tile:active .game-tile__icon {
   font-weight: 500; font-size: .9rem; color: #fbe9c6;
 }
 .btn-back:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--navy-deep); }
-.game-screen__title { margin: 0; font-family: var(--serif); font-weight: 900; font-size: 1.4rem; color: var(--gold); }
+.game-screen__title { margin: 0; font-family: var(--display); font-weight: 900; font-size: 1.4rem; color: var(--gold); }
 .game-screen .panel { margin-top: 24px; }
 
-.flip-match { display: flex; flex-direction: column; align-items: center; gap: 24px; }
-.flip-match__cards { display: grid; grid-template-columns: repeat(2, 72px); gap: 12px; }
-.flip-match__card {
-  height: 100px; border-radius: 10px;
-  border: 3px solid transparent;
-  background: linear-gradient(180deg, var(--navy-hi), var(--navy)) padding-box, var(--metal-gold) border-box;
-  box-shadow: 0 4px 0 var(--navy-deep), 0 0 10px rgba(255, 214, 120, .35);
+.flip-match { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+/* 24 張牌要在直式畫面一次看完：寬度同時受面板寬與剩餘高度限制。 */
+.flip-match__cards {
+  --gap: 6px;
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--gap);
+  width: min(100%, calc((100dvh - 250px - (var(--rows) - 1) * var(--gap)) / var(--rows) * 5 / 7 * var(--cols) + (var(--cols) - 1) * var(--gap)));
 }
-.flip-match__notice { margin: 0; text-align: center; color: var(--ink-soft); }
+.flip-match__card {
+  aspect-ratio: 5 / 7; border-radius: 6px;
+  background: var(--card-back) center / cover no-repeat, #16214a;
+  box-shadow: 0 3px 0 var(--navy-deep), 0 0 8px rgba(255, 214, 120, .3);
+}
+.flip-match__notice { margin: 0; text-align: center; color: var(--ink-soft); font-size: .85rem; }
+body[data-screen='play'] .screen { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.game-screen .panel { margin-top: 14px; padding: 22px 18px 18px; }
+.game-screen__bar { margin-top: 8px; }
 
-/* 英文不需要中文那麼寬的字距。 */
+/* 英文不需要中文那麼寬的字距，Cormorant 字身較小所以放大一點。 */
 html[lang='en'] .panel__plaque { letter-spacing: .08em; }
-html[lang='en'] .ribbon { letter-spacing: .03em; }
+html[lang='en'] .ribbon { letter-spacing: .03em; font-size: 1rem; }
+html[lang='en'] .game-tile__desc, html[lang='en'] .flip-match__notice { font-size: 1rem; }

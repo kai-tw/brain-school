@@ -1,4 +1,4 @@
-# 腦力學堂 Brain School
+# 腦力學院 Brain School
 
 在手機瀏覽器上就能玩的腦力小遊戲合集，專門考驗記憶力。打開網頁就能玩，不用下載。
 
@@ -33,4 +33,4 @@ push 到 `main` 會由 GitHub Actions（`.github/workflows/deploy.yml`）建置�
 
 - **程式碼**：MIT License，詳見 [LICENSE](LICENSE)。
 - **美術、音效等素材**：除非另有標示，保留所有權利，不在 MIT 授權範圍內。詳見 [ASSETS_LICENSE.md](ASSETS_LICENSE.md)。
-- 「腦力學堂」名稱與 logo 不在授權範圍內。
+- 「腦力學院」名稱與 logo 不在授權範圍內。

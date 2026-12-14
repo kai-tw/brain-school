@@ -5,3 +5,7 @@
 | `public/favicon.svg`（學士帽徽章） | 專案自製（Claude 繪製） | 保留所有權利，見 ASSETS_LICENSE.md |
 | `src/games/flip-match/icon.svg`（翻翻樂 icon） | 專案自製（Claude 繪製） | 保留所有權利，見 ASSETS_LICENSE.md |
 | `src/ui/scene.ts`（夜之書院場景、皇冠桂冠徽章、標題、花飾、飾角、鎖頭圖示） | 專案自製（Claude 繪製） | 保留所有權利，見 ASSETS_LICENSE.md |
+| `src/games/flip-match/card-back.svg`（翻翻樂卡背） | 專案自製（Claude 繪製） | 保留所有權利，見 ASSETS_LICENSE.md |
+| 字型 Noto Serif TC（`@fontsource/noto-serif-tc`） | Google / Adobe | SIL Open Font License 1.1 |
+| 字型 Cinzel（`@fontsource/cinzel`） | Natanael Gama | SIL Open Font License 1.1 |
+| 字型 Cormorant Garamond（`@fontsource/cormorant-garamond`） | Christian Thalmann | SIL Open Font License 1.1 |

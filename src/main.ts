@@ -1,3 +1,4 @@
+import './fonts';
 import './style.css';
 import { applyDocumentLang, getLocale, LOCALES, onLocaleChange, setLocale, t, type Locale } from './i18n';
 import { findGame, GAMES } from './games/registry';
@@ -52,6 +53,7 @@ function renderLobby(): void {
       ${CREST_SVG}
       <h1 class="lobby__title"></h1>
       ${FLOURISH_SVG}
+      <p class="motto" aria-hidden="true">EST · MMXXVI</p>
       <p class="ribbon lobby__tagline"></p>
     </div>
     <div class="panel">

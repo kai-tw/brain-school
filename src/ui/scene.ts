@@ -70,19 +70,60 @@ export const CAMPUS_SVG = `
   ${lamp(140, 0.4)}${lamp(250, 1.6)}
 </svg>`;
 
+/** 桂冠的一側：沿著弧形枝條交錯長出杏仁形葉片，每片有葉脈。 */
+function laurelBranch(): string {
+  const p0 = [48, 104], c = [2, 84], p1 = [24, 26];
+  const at = (t: number) => [
+    (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0],
+    (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1],
+  ];
+  const tangent = (t: number) => [
+    2 * (1 - t) * (c[0] - p0[0]) + 2 * t * (p1[0] - c[0]),
+    2 * (1 - t) * (c[1] - p0[1]) + 2 * t * (p1[1] - c[1]),
+  ];
+  let leaves = '';
+  const steps = 9;
+  for (let i = 0; i < steps; i++) {
+    const t = 0.1 + (i / (steps - 1)) * 0.8;
+    const [x, y] = at(t);
+    const [dx, dy] = tangent(t);
+    const dir = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const len = 15 - i * 0.7;
+    for (const side of [-1, 1]) {
+      // 外側葉片較大，內側（靠盾牌）較小
+      const L = side === -1 ? len : len * 0.8;
+      const w = L * 0.32;
+      const ang = dir + side * 38;
+      leaves += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})">
+        <path d="M0 0Q${L / 2} ${-w} ${L} 0Q${L / 2} ${w} 0 0z" fill="url(#leaf-gold)" stroke="#8a6420" stroke-width=".5"/>
+        <path d="M1 0H${(L * 0.85).toFixed(1)}" stroke="#8a6420" stroke-width=".55"/></g>`;
+    }
+  }
+  const [tx, ty] = at(1);
+  const [tdx, tdy] = tangent(1);
+  const tipAng = (Math.atan2(tdy, tdx) * 180) / Math.PI;
+  return `
+    <path d="M${p0[0]} ${p0[1]}Q${c[0]} ${c[1]} ${p1[0]} ${p1[1]}" fill="none" stroke="#a8741f" stroke-width="1.8" stroke-linecap="round"/>
+    ${leaves}
+    <g transform="translate(${tx} ${ty}) rotate(${tipAng.toFixed(1)})">
+      <path d="M0 0Q6 -3.5 12 0Q6 3.5 0 0z" fill="url(#leaf-gold)" stroke="#8a6420" stroke-width=".5"/></g>
+    <circle cx="${at(0.35)[0] + 5}" cy="${at(0.35)[1] - 1}" r="1.8" fill="#fff4c9"/>
+    <circle cx="${at(0.62)[0] + 4}" cy="${at(0.62)[1] + 1}" r="1.6" fill="#fff4c9"/>`;
+}
+
 /** 徽章：盾牌、桂冠與小皇冠。 */
 export const CREST_SVG = `
 <svg class="crest" viewBox="0 0 120 112" aria-hidden="true">
-  <g fill="none" stroke="#e2bf6a" stroke-width="2.5" stroke-linecap="round">
-    <path d="M30 98C12 84 8 60 16 38"/><path d="M90 98c18-14 22-38 14-60"/>
-  </g>
-  <g fill="#e2bf6a">
-    ${[[14, 48, -40], [12, 62, -20], [14, 76, 0], [20, 88, 25], [30, 96, 50]]
-      .map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="7" ry="3.2" transform="rotate(${r} ${x} ${y})"/><ellipse cx="${120 - x}" cy="${y}" rx="7" ry="3.2" transform="rotate(${-r} ${120 - x} ${y})"/>`)
-      .join('')}
-  </g>
-  <path d="M45 18l6 6 9-10 9 10 6-6-3 12H48z" fill="#e2bf6a"/>
-  <circle cx="60" cy="13" r="2" fill="#fff4c9"/>
+  <defs>
+    <linearGradient id="leaf-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff1bf"/><stop offset=".45" stop-color="#e2bf6a"/><stop offset="1" stop-color="#a8741f"/>
+    </linearGradient>
+  </defs>
+  <g>${laurelBranch()}</g>
+  <g transform="translate(120 0) scale(-1 1)">${laurelBranch()}</g>
+  <path d="M54 104l6-4 6 4" fill="none" stroke="#e2bf6a" stroke-width="2" stroke-linecap="round"/>
+  <path d="M45 18l6 6 9-10 9 10 6-6-3 12H48z" fill="url(#leaf-gold)" stroke="#8a6420" stroke-width=".6"/>
+  <circle cx="60" cy="13" r="2" fill="#fff4c9"/><circle cx="45" cy="17" r="1.5" fill="#fff4c9"/><circle cx="75" cy="17" r="1.5" fill="#fff4c9"/>
   <path d="M60 32 86 41v20c0 15-11 25-26 29-15-4-26-14-26-29V41z" fill="#1f2f4f" stroke="#e2bf6a" stroke-width="3"/>
   <path d="M60 36 82 44v17c0 13-9 21-22 25-13-4-22-12-22-25V44z" fill="none" stroke="#e2bf6a" stroke-width="1" opacity=".6"/>
   <path d="M42 56 60 47l18 9-18 9z" fill="#e2bf6a"/>
@@ -101,14 +142,25 @@ export const FLOURISH_SVG = `
   <circle cx="4" cy="10" r="2" fill="#e2bf6a"/><circle cx="236" cy="10" r="2" fill="#e2bf6a"/>
 </svg>`;
 
-/** 面板四角的金色飾角。 */
+/** 面板四角的飾角：同心圓角章，加上英式卷草與雙線框。 */
 export const CORNER_SVG = `
-<svg viewBox="0 0 40 40" aria-hidden="true">
-  <g fill="none" stroke="#c9a24b" stroke-width="1.6" stroke-linecap="round">
-    <path d="M4 36V12q0-8 8-8h24"/><path d="M10 30V16q0-6 6-6h14"/>
-    <path d="M16 16c6 0 8 4 6 8-3 2-6 0-6-3"/>
+<svg viewBox="0 0 64 64" aria-hidden="true">
+  <g fill="none" stroke="#b8892f" stroke-linecap="round">
+    <path d="M24 6h36M6 24v36" stroke-width="1.6"/>
+    <path d="M24 11h24M11 24v24" stroke-width="1"/>
+    <circle cx="12" cy="12" r="10" stroke-width="1.4"/>
+    <circle cx="12" cy="12" r="6.5" stroke-width="1"/>
+    <circle cx="12" cy="12" r="3.5" stroke-width="1"/>
+    <path d="M23 15c9-1 15 3 15 9 0 4-3 6-6 5s-3-5 0-6" stroke-width="1.3"/>
+    <path d="M15 23c-1 9 3 15 9 15 4 0 6-3 5-6s-5-3-6 0" stroke-width="1.3"/>
+    <path d="M38 24c4-4 9-4 12-1M24 38c-4 4-4 9-1 12" stroke-width="1"/>
   </g>
-  <circle cx="4" cy="36" r="2" fill="#c9a24b"/><circle cx="36" cy="4" r="2" fill="#c9a24b"/>
+  <g fill="#b8892f">
+    <circle cx="12" cy="12" r="1.6"/>
+    <path d="M48 11c3-4 7-4 9 0-2 4-6 4-9 0z"/><path d="M11 48c-4 3-4 7 0 9 4-2 4-6 0-9z"/>
+    <circle cx="61" cy="6" r="1.8"/><circle cx="6" cy="61" r="1.8"/>
+    <path d="M28 28l3 3-3 3-3-3z"/>
+  </g>
 </svg>`;
 
 export const LOCK_SVG = `
@@ -122,14 +174,14 @@ function escapeXml(s: string): string {
 
 /** 金色描邊的遊戲標題。中文字距寬、英文字小一點，才放得進同一個框。 */
 export function titleSvg(text: string, isCjk: boolean): string {
-  const size = isCjk ? 52 : 40;
+  const size = isCjk ? 52 : 34;
   const spacing = isCjk ? 8 : 2;
   return `
 <svg class="game-title" viewBox="0 0 300 72" aria-hidden="true">
   <defs><linearGradient id="title-gold" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#fff4c9"/><stop offset=".55" stop-color="#e2bf6a"/><stop offset="1" stop-color="#a8741f"/>
   </linearGradient></defs>
-  <text x="150" y="${isCjk ? 54 : 50}" text-anchor="middle" font-family="'Noto Serif TC', 'Songti TC', Georgia, serif"
+  <text x="150" y="${isCjk ? 54 : 50}" text-anchor="middle" font-family="${isCjk ? "'Noto Serif TC', 'Songti TC', serif" : "Cinzel, 'Noto Serif TC', serif"}"
     font-weight="900" font-size="${size}" letter-spacing="${spacing}"
     fill="url(#title-gold)" stroke="#0b1226" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${escapeXml(text)}</text>
 </svg>`;

@@ -1,5 +1,5 @@
 export const zhTW = {
-  'app.title': '腦力學堂',
+  'app.title': '腦力學院',
   'app.tagline': '今天也來動動腦吧！',
   'lobby.heading': '選擇玩法',
   'lobby.comingSoon': '即將開放',
