@@ -221,14 +221,10 @@ export const flipMatch: GameModule = {
       } else {
         busy = true;
         flipped.then(() => {
+          // 配錯只播提示音、停一下再蓋回去；不抖動（Kai 轉達玩家回饋 2026-12-14）
           sound.miss();
-          for (const c of [a, b]) {
-            if (board) void board.shake(cards.indexOf(c));
-            else c.el.classList.add('is-wrong');
-          }
           pending = window.setTimeout(() => {
             for (const c of [a, b]) {
-              c.el.classList.remove('is-wrong');
               void setOpen(c, cards.indexOf(c), false);
             }
             busy = false;

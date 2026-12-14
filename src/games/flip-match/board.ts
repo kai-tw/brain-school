@@ -8,7 +8,7 @@
  *   （灰燼往右上飄或往下落，Kai 2026-12-14 要求）。
  * - 效能：沒有動畫時 ticker 停止、不重繪；貼圖開局時預先準備；只有一張畫布。
  */
-import { Application, Container, Graphics, Mesh, MeshGeometry, Shader, Sprite, Texture } from 'pixi.js';
+import { Application, Container, Graphics, Mesh, MeshGeometry, Shader, Sprite, Texture, Ticker } from 'pixi.js';
 
 export const FLIP_MS = 620;
 const BURN_MS = 1300;
@@ -184,7 +184,6 @@ export interface CardView {
   shadow: Graphics;
   open: boolean;
   gone: boolean;
-  shakeX: number;
   /** 牌在牌桌上的定位（發牌時飛過去的終點）。 */
   home: { x: number; y: number };
 }
@@ -230,6 +229,10 @@ export class Board {
         this.app.stage.addChild(this.layer, this.fxLayer);
         this.dot = dotTexture();
         this.app.ticker.add((t) => this.tick(t.deltaTime));
+        // PixiJS 內建的系統計時器（貼圖回收、滑鼠事件）預設每秒 60 次一直跑，
+        // 就算牌桌完全沒動也會讓手機持續喚醒 GPU、發熱（Kai 2026-12-14 iPhone 玩起來會熱）。
+        // 我們不用 PixiJS 的事件（點擊由網頁按鈕處理），所以把它停掉，只在有動畫時順手推進一格。
+        Ticker.system.stop();
       });
     this.ro = new ResizeObserver(() => void this.layout());
     window.addEventListener('resize', this.onResize);
@@ -282,7 +285,7 @@ export class Board {
       const sprite = new Sprite();
       node.addChild(shadow, sprite);
       this.layer.addChild(node);
-      return { node, sprite, shadow, open: false, gone: false, shakeX: 0, home: { x: 0, y: 0 } };
+      return { node, sprite, shadow, open: false, gone: false, home: { x: 0, y: 0 } };
     });
     if (els[0]) this.ro.observe(els[0]);
     await this.layout();
@@ -349,6 +352,7 @@ export class Board {
   }
 
   private tick(dt: number) {
+    Ticker.system.update();
     for (const job of [...this.jobs]) if (!job(dt)) this.jobs.delete(job);
     if (!this.jobs.size) {
       this.app.ticker.stop();
@@ -548,25 +552,6 @@ export class Board {
     edge.mesh.destroy();
     edge.shader.destroy();
     this.render();
-  }
-
-  /** 翻錯時輕搖。 */
-  shake(i: number): Promise<void> {
-    const v = this.views[i];
-    if (!v) return Promise.resolve();
-    const x0 = v.node.x;
-    let ms = 0;
-    return new Promise((resolve) => {
-      this.run((dt) => {
-        ms += dt * (1000 / 60);
-        const t = Math.min(1, ms / 450);
-        v.node.x = x0 + Math.sin(t * Math.PI * 4) * 5 * (1 - t);
-        if (t < 1) return true;
-        v.node.x = x0;
-        resolve();
-        return false;
-      });
-    });
   }
 
   private spawn(x: number, y: number, ember: boolean, up = Math.random() < 0.6): Particle {
