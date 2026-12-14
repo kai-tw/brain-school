@@ -74,13 +74,49 @@ export const FACES: CardFace[] = [
   },
   {
     id: 'magnifier', zh: '放大鏡', en: 'Magnifier',
-    // 改編自 Microsoft Fluent Emoji「magnifying_glass_tilted_left」Flat 版（MIT），重新配色。
-    svg: `<g transform="scale(2)" class="s2"><path d="M3 13C3 18.5228 7.47715 23 13 23C18.5228 23 23 18.5228 23 13C23 7.47715 18.5228 3 13 3C7.47715 3 3 7.47715 3 13Z" fill="#a9daf0"/><path d="M18.3481 7.73205C18.9004 8.68864 18.7665 9.79989 18.049 10.2141C17.3316 10.6283 16.3023 10.1886 15.75 9.23205C15.1977 8.27547 15.3316 7.16421 16.049 6.75C16.7665 6.33579 17.7958 6.77547 18.3481 7.73205Z" fill="white"/><path d="M2 13C2 19.0751 6.92487 24 13 24C15.2952 24 17.4262 23.2971 19.1895 22.0947C18.9147 23.3086 19.2498 24.6327 20.195 25.5779L23.3769 28.7599C24.8414 30.2243 27.2158 30.2243 28.6803 28.7599C30.1447 27.2954 30.1447 24.921 28.6803 23.4566L25.4983 20.2746C24.5607 19.3371 23.2503 18.9997 22.0445 19.2626C23.2774 17.4852 24 15.327 24 13C24 6.92487 19.0751 2 13 2C6.92487 2 2 6.92487 2 13ZM22 13C22 17.9706 17.9706 22 13 22C8.02944 22 4 17.9706 4 13C4 8.02944 8.02944 4 13 4C17.9706 4 22 8.02944 22 13Z" fill="#b8862b"/></g>`,
+    // 鏡片與反光改編自 Microsoft Fluent Emoji「magnifying_glass_tilted_left」Flat 版（MIT）；鏡框與手柄依 Kai 要求重畫：細手柄、金屬漸層。
+    svg: `<g transform="scale(2)" class="s2"><defs>
+        <linearGradient id="mag-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9a6"/><stop offset=".3" stop-color="#d9a93c"/><stop offset=".55" stop-color="#8f6416"/><stop offset=".75" stop-color="#e9c564"/><stop offset="1" stop-color="#a87a22"/></linearGradient>
+        <linearGradient id="mag-band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a6"/><stop offset=".45" stop-color="#d9a93c"/><stop offset="1" stop-color="#7d5612"/></linearGradient>
+        <clipPath id="mag-lens"><circle cx="13" cy="13" r="9.4"/></clipPath>
+        <radialGradient id="mag-glass" cx=".42" cy=".4" r=".62"><stop offset="0" stop-color="#bfe4f2" stop-opacity=".05"/><stop offset=".7" stop-color="#8fcbe4" stop-opacity=".28"/><stop offset="1" stop-color="#4f97bd" stop-opacity=".6"/></radialGradient>
+        <linearGradient id="mag-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5530"/><stop offset=".5" stop-color="#5a3418"/><stop offset="1" stop-color="#3b2010"/></linearGradient></defs>
+      <g transform="rotate(45 13 13)">
+        <rect x="27.6" y="11.3" width="9.6" height="3.4" rx="1.7" fill="url(#mag-wood)"/>
+        <rect x="23.4" y="11" width="4.8" height="4" rx=".8" fill="url(#mag-band)"/>
+        <rect x="25.4" y="11" width=".7" height="4" fill="#7d5612"/>
+      </g>
+      <circle cx="13" cy="13" r="9.4" fill="#fdf6e3"/>
+      <g clip-path="url(#mag-lens)" opacity=".35" stroke="#8a5a2b" stroke-linecap="round" stroke-width="1.5" fill="none">
+        <path d="M5 9.5h11M4 13.5h15M6 17.5h8"/>
+      </g>
+      <circle cx="13" cy="13" r="9.4" fill="url(#mag-glass)"/>
+      <path d="M6.2 11.2A7.2 7.2 0 0 1 11.2 5.8" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".9"/>
+      <circle cx="16.4" cy="8.4" r=".9" fill="#fff"/>
+      <path d="M20 15.5A7.6 7.6 0 0 1 15.5 20" fill="none" stroke="#fff" stroke-width=".7" stroke-linecap="round" opacity=".6"/>
+      <path fill-rule="evenodd" d="M13 1.6a11.4 11.4 0 1 1 0 22.8a11.4 11.4 0 1 1 0-22.8zM13 4a9 9 0 1 0 0 18a9 9 0 1 0 0-18z" fill="url(#mag-gold)"/>
+      <path d="M4.2 9.6A9.9 9.9 0 0 1 9.6 3.9" fill="none" stroke="#fffbe6" stroke-width=".8" stroke-linecap="round" opacity=".9"/>
+      <path d="M21.8 16.4A9.9 9.9 0 0 1 16.4 22.1" fill="none" stroke="#6e4a0e" stroke-width=".6" stroke-linecap="round" opacity=".6"/></g>`,
   },
   {
     id: 'umbrella', zh: '雨傘', en: 'Umbrella',
-    // 改編自 Microsoft Fluent Emoji「umbrella」Flat 版（MIT），重新配色。
-    svg: `<g transform="scale(2)" class="s2"><path d="M16.98 3C16.98 2.44772 16.5323 2 15.98 2C15.4278 2 14.98 2.44772 14.98 3V22.9638H16.98V3Z" fill="#1c2236"/><path d="M5.5 14.98C6.78 14.98 7.9 15.68 8.5 16.71C8.6 16.87 8.77 16.97 8.96 16.97H9.02C9.21 16.97 9.38 16.87 9.48 16.71C10.09 15.68 11.2 14.98 12.48 14.98C13.76 14.98 14.88 15.68 15.48 16.71C15.58 16.87 15.75 16.97 15.94 16.97H16C16.19 16.97 16.36 16.87 16.46 16.71C17.07 15.68 18.18 14.98 19.46 14.98C20.74 14.98 21.86 15.68 22.46 16.71C22.56 16.87 22.73 16.97 22.92 16.97H22.98C23.17 16.97 23.34 16.87 23.44 16.71C24.05 15.68 25.16 14.98 26.44 14.98C27.78 14.98 28.94 15.74 29.52 16.86C29.56 16.93 29.63 16.98 29.71 16.98C29.83 16.98 29.93 16.88 29.93 16.76C29.83 9.14 23.62 3 15.97 3C8.32 3 2.12 9.14 2 16.75C2 16.87 2.1 16.97 2.22 16.97C2.3 16.97 2.38 16.92 2.41 16.85C3 15.74 4.16 14.98 5.5 14.98Z" fill="#2c3550"/><path d="M15.98 21.96C16.5323 21.96 16.98 22.4077 16.98 22.96V26.5C16.98 28.4222 15.4323 29.97 13.51 29.97C11.5851 29.97 10.04 28.4096 10.04 26.5C10.04 25.9477 10.4878 25.5 11.04 25.5C11.5923 25.5 12.04 25.9477 12.04 26.5C12.04 27.3103 12.695 27.97 13.51 27.97C14.3278 27.97 14.98 27.3177 14.98 26.5V22.96C14.98 22.4077 15.4278 21.96 15.98 21.96Z" fill="#8C5543"/></g>`,
+    // 外形改編自 Microsoft Fluent Emoji「umbrella」Flat 版（MIT）；依 Kai 要求加上傘骨、分片布料明暗與織紋。
+    svg: `<g transform="scale(2)" class="s2"><defs>
+        <clipPath id="umb-clip"><path d="M5.5 14.98C6.78 14.98 7.9 15.68 8.5 16.71C8.6 16.87 8.77 16.97 8.96 16.97H9.02C9.21 16.97 9.38 16.87 9.48 16.71C10.09 15.68 11.2 14.98 12.48 14.98C13.76 14.98 14.88 15.68 15.48 16.71C15.58 16.87 15.75 16.97 15.94 16.97H16C16.19 16.97 16.36 16.87 16.46 16.71C17.07 15.68 18.18 14.98 19.46 14.98C20.74 14.98 21.86 15.68 22.46 16.71C22.56 16.87 22.73 16.97 22.92 16.97H22.98C23.17 16.97 23.34 16.87 23.44 16.71C24.05 15.68 25.16 14.98 26.44 14.98C27.78 14.98 28.94 15.74 29.52 16.86C29.56 16.93 29.63 16.98 29.71 16.98C29.83 16.98 29.93 16.88 29.93 16.76C29.83 9.14 23.62 3 15.97 3C8.32 3 2.12 9.14 2 16.75C2 16.87 2.1 16.97 2.22 16.97C2.3 16.97 2.38 16.92 2.41 16.85C3 15.74 4.16 14.98 5.5 14.98Z"/></clipPath>
+        <pattern id="umb-weave" width="1.1" height="1.1" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 .3h1.1" stroke="#fff" stroke-width=".22" opacity=".18"/></pattern>
+        <radialGradient id="umb-sheen" cx=".32" cy=".1" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      <path d="M15.98 .8c.5 0 .8.3.8.8V3h-1.6V1.6c0-.5.3-.8.8-.8z" fill="#d4a646"/>
+      <path d="M16.98 3C16.98 2.44772 16.5323 2 15.98 2C15.4278 2 14.98 2.44772 14.98 3V22.9638H16.98V3Z" fill="#1c2236"/>
+      <path d="M5.5 14.98C6.78 14.98 7.9 15.68 8.5 16.71C8.6 16.87 8.77 16.97 8.96 16.97H9.02C9.21 16.97 9.38 16.87 9.48 16.71C10.09 15.68 11.2 14.98 12.48 14.98C13.76 14.98 14.88 15.68 15.48 16.71C15.58 16.87 15.75 16.97 15.94 16.97H16C16.19 16.97 16.36 16.87 16.46 16.71C17.07 15.68 18.18 14.98 19.46 14.98C20.74 14.98 21.86 15.68 22.46 16.71C22.56 16.87 22.73 16.97 22.92 16.97H22.98C23.17 16.97 23.34 16.87 23.44 16.71C24.05 15.68 25.16 14.98 26.44 14.98C27.78 14.98 28.94 15.74 29.52 16.86C29.56 16.93 29.63 16.98 29.71 16.98C29.83 16.98 29.93 16.88 29.93 16.76C29.83 9.14 23.62 3 15.97 3C8.32 3 2.12 9.14 2 16.75C2 16.87 2.1 16.97 2.22 16.97C2.3 16.97 2.38 16.92 2.41 16.85C3 15.74 4.16 14.98 5.5 14.98Z" fill="#34406a"/>
+      <g clip-path="url(#umb-clip)">
+        <path d="M15.97 3Q9.6 7 9 17H0V0h15.97z" fill="#222a48"/>
+        <path d="M15.97 3 16 17h7Q22.4 7 15.97 3z" fill="#222a48"/>
+        <rect width="32" height="18" fill="url(#umb-weave)"/>
+        <rect width="32" height="18" fill="url(#umb-sheen)"/>
+        <path d="M15.97 3Q9.6 7 9 17M15.97 3 16 17M15.97 3Q22.4 7 23 17" fill="none" stroke="#7a88b8" stroke-width=".45" opacity=".85"/>
+      </g>
+      <g fill="#d4a646"><circle cx="2.3" cy="16.8" r=".6"/><circle cx="9" cy="16.9" r=".6"/><circle cx="16" cy="16.9" r=".6"/><circle cx="23" cy="16.9" r=".6"/><circle cx="29.7" cy="16.8" r=".6"/></g>
+      <path d="M15.98 21.96C16.5323 21.96 16.98 22.4077 16.98 22.96V26.5C16.98 28.4222 15.4323 29.97 13.51 29.97C11.5851 29.97 10.04 28.4096 10.04 26.5C10.04 25.9477 10.4878 25.5 11.04 25.5C11.5923 25.5 12.04 25.9477 12.04 26.5C12.04 27.3103 12.695 27.97 13.51 27.97C14.3278 27.97 14.98 27.3177 14.98 26.5V22.96C14.98 22.4077 15.4278 21.96 15.98 21.96Z" fill="#8c5543"/></g>`,
   },
 ];
 
