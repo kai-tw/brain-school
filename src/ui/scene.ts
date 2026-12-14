@@ -114,24 +114,89 @@ function laurelBranch(): string {
     <circle cx="${at(0.62)[0] + 4}" cy="${at(0.62)[1] + 1}" r="1.6" fill="#fff4c9"/>`;
 }
 
-/** 徽章：盾牌、桂冠與小皇冠。 */
+/** 徽章：立體金屬盾牌、桂冠、鑲寶石的皇冠與學士帽。 */
 export const CREST_SVG = `
-<svg class="crest" viewBox="-6 0 132 118" aria-hidden="true">
+<svg class="crest" viewBox="-6 -8 132 126" aria-hidden="true">
   <defs>
     <linearGradient id="leaf-gold" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#fff1bf"/><stop offset=".45" stop-color="#e2bf6a"/><stop offset="1" stop-color="#a8741f"/>
     </linearGradient>
+    <linearGradient id="crest-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4c9"/><stop offset=".3" stop-color="#e9c870"/><stop offset=".55" stop-color="#a8741f"/>
+      <stop offset=".75" stop-color="#f1d48a"/><stop offset="1" stop-color="#7d5a1c"/>
+    </linearGradient>
+    <linearGradient id="crest-rim-in" x1="1" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#fff1bf"/><stop offset=".5" stop-color="#c9962e"/><stop offset="1" stop-color="#6e4e16"/>
+    </linearGradient>
+    <radialGradient id="crest-field" cx=".38" cy=".28" r=".85">
+      <stop offset="0" stop-color="#3f5c9c"/><stop offset=".55" stop-color="#1f2f4f"/><stop offset="1" stop-color="#0e1630"/>
+    </radialGradient>
+    <linearGradient id="crest-gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="crown-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff4c9"/><stop offset=".35" stop-color="#e9c870"/><stop offset=".7" stop-color="#b8862b"/><stop offset="1" stop-color="#7d5a1c"/>
+    </linearGradient>
+    <linearGradient id="board-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff1bf"/><stop offset=".5" stop-color="#e2bf6a"/><stop offset="1" stop-color="#b8862b"/>
+    </linearGradient>
+    <linearGradient id="cap-skull" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fffaf0"/><stop offset=".6" stop-color="#efe3c4"/><stop offset="1" stop-color="#c9b48a"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx=".35" cy=".35" r=".7">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#efe7d6"/><stop offset="1" stop-color="#b9ab8e"/>
+    </radialGradient>
+    <radialGradient id="ruby" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff9aa6"/><stop offset=".5" stop-color="#b3263a"/><stop offset="1" stop-color="#5a0f1b"/></radialGradient>
+    <radialGradient id="sapphire" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9fc2ff"/><stop offset=".5" stop-color="#2b55b0"/><stop offset="1" stop-color="#0f2257"/></radialGradient>
+    <clipPath id="crest-field-clip"><path d="M60 35 83 43.5v17.5c0 13.5-10 23-23 26.5-13-3.5-23-13-23-26.5V43.5z"/></clipPath>
+    <filter id="crest-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.2" flood-color="#000" flood-opacity=".55"/>
+    </filter>
   </defs>
-  <g>${laurelBranch()}</g>
-  <g transform="translate(120 0) scale(-1 1)">${laurelBranch()}</g>
-  <path d="M52 111q8-6 16 0" fill="none" stroke="#e2bf6a" stroke-width="2" stroke-linecap="round"/>
-  <path d="M45 18l6 6 9-10 9 10 6-6-3 12H48z" fill="url(#leaf-gold)" stroke="#8a6420" stroke-width=".6"/>
-  <circle cx="60" cy="13" r="2" fill="#fff4c9"/><circle cx="45" cy="17" r="1.5" fill="#fff4c9"/><circle cx="75" cy="17" r="1.5" fill="#fff4c9"/>
-  <path d="M60 32 86 41v20c0 15-11 25-26 29-15-4-26-14-26-29V41z" fill="#1f2f4f" stroke="#e2bf6a" stroke-width="3"/>
-  <path d="M60 36 82 44v17c0 13-9 21-22 25-13-4-22-12-22-25V44z" fill="none" stroke="#e2bf6a" stroke-width="1" opacity=".6"/>
-  <path d="M42 56 60 47l18 9-18 9z" fill="#e2bf6a"/>
-  <path d="M49 60v8c0 3 5 6 11 6s11-3 11-6v-8l-11 5z" fill="#f4ecd8"/>
-  <path d="M78 56v10" stroke="#e2bf6a" stroke-width="2"/><circle cx="78" cy="68" r="2.5" fill="#e2bf6a"/>
+  <g filter="url(#crest-shadow)">
+    <g>${laurelBranch()}</g>
+    <g transform="translate(120 0) scale(-1 1)">${laurelBranch()}</g>
+    <path d="M52 111q8-6 16 0" fill="none" stroke="#e2bf6a" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- 盾牌：外框金屬斜面 + 內框反向斜面 + 深藍底 -->
+    <path d="M60 29 89 39.5v21.5c0 16.5-12.5 27.5-29 32-16.5-4.5-29-15.5-29-32V39.5z" fill="url(#crest-rim)"/>
+    <path d="M60 33 85 42v19c0 14.5-10.8 24.2-25 28.2-14.2-4-25-13.7-25-28.2V42z" fill="url(#crest-rim-in)"/>
+    <path d="M60 35 83 43.5v17.5c0 13.5-10 23-23 26.5-13-3.5-23-13-23-26.5V43.5z" fill="url(#crest-field)"/>
+    <g clip-path="url(#crest-field-clip)">
+      <ellipse cx="50" cy="40" rx="30" ry="13" fill="url(#crest-gloss)"/>
+      <path d="M37 72c6 10 14 15 23 17 9-2 17-7 23-17v20H37z" fill="#000" opacity=".25"/>
+    </g>
+    <path d="M60 35 83 43.5v17.5c0 13.5-10 23-23 26.5-13-3.5-23-13-23-26.5V43.5z" fill="none" stroke="#fff1bf" stroke-opacity=".35" stroke-width=".7"/>
+
+    <!-- 學士帽：帽頂有厚度、帽身有明暗、流蘇有穗 -->
+    <path d="M48 60.5v7c0 3.6 5.5 6.2 12 6.2s12-2.6 12-6.2v-7l-12 5.4z" fill="url(#cap-skull)"/>
+    <path d="M48 67.5c0 3.6 5.5 6.2 12 6.2s12-2.6 12-6.2" fill="none" stroke="#a8915f" stroke-width=".6"/>
+    <path d="M41 54.5 60 62.5v2.6L41 57.1z" fill="#8a6420"/>
+    <path d="M60 62.5 79 54.5v2.6L60 65.1z" fill="#6e4e16"/>
+    <path d="M41 54.5 60 46.5l19 8-19 8z" fill="url(#board-top)"/>
+    <path d="M41 54.5 60 46.5l19 8" fill="none" stroke="#fff4c9" stroke-width=".6" stroke-opacity=".8"/>
+    <path d="M60 54.4c5-1.2 11-.8 15.6 1.4" fill="none" stroke="#c9962e" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M75.6 55.8c.6 2.4.6 5 .3 7.8" fill="none" stroke="#c9962e" stroke-width="1.1" stroke-linecap="round"/>
+    <ellipse cx="60" cy="54.4" rx="1.9" ry="1.2" fill="#a8741f" stroke="#fff1bf" stroke-width=".4"/>
+    <ellipse cx="75.9" cy="64.4" rx="1.6" ry="1.3" fill="#d4a646"/>
+    <path d="M74.5 65.4 73 74q2.9 1.6 5.8 0l-1.5-8.6z" fill="url(#crown-gold)"/>
+    <path d="M74.6 66.5 73.9 73.6M75.5 66.5 75.3 74.2M76.4 66.5 76.6 74.2M77.2 66.5 78 73.6" stroke="#7d5a1c" stroke-width=".45"/>
+
+    <!-- 皇冠：五尖金冠、絲絨內襯、寶石與珍珠、頂端十字寶球 -->
+    <path d="M45 26c3-9 9-13 15-13s12 4 15 13z" fill="#7a2430"/>
+    <path d="M43 27 41 13l7.2 6.2L51 9l5 8.8L60 4l4 13.8L69 9l2.8 10.2L79 13l-2 14z" fill="url(#crown-gold)" stroke="#7d5a1c" stroke-width=".6" stroke-linejoin="round"/>
+    <path d="M60 4l4 13.8L69 9l2.8 10.2L79 13l-2 14H60z" fill="#5a3a10" opacity=".18"/>
+    <path d="M42.6 15.5 43.8 26M51 11.5l-1.6 9" stroke="#fff4c9" stroke-width=".7" stroke-opacity=".7" stroke-linecap="round"/>
+    <rect x="42" y="25" width="36" height="7" rx="2" fill="url(#crown-gold)" stroke="#7d5a1c" stroke-width=".6"/>
+    <path d="M43.5 26.4h33" stroke="#fff4c9" stroke-width=".7" stroke-opacity=".8"/>
+    <ellipse cx="49" cy="28.6" rx="2.4" ry="1.9" fill="url(#ruby)"/>
+    <path d="M60 25.8l2.6 2.8-2.6 2.8-2.6-2.8z" fill="url(#sapphire)"/>
+    <ellipse cx="71" cy="28.6" rx="2.4" ry="1.9" fill="url(#ruby)"/>
+    <circle cx="41" cy="12.4" r="2.1" fill="url(#pearl)"/><circle cx="51" cy="8.4" r="2.1" fill="url(#pearl)"/>
+    <circle cx="69" cy="8.4" r="2.1" fill="url(#pearl)"/><circle cx="79" cy="12.4" r="2.1" fill="url(#pearl)"/>
+    <circle cx="60" cy="1.4" r="2.8" fill="url(#crown-gold)" stroke="#7d5a1c" stroke-width=".5"/>
+    <path d="M60 -6.5v5.5M57.6 -4h4.8" stroke="url(#crown-gold)" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
 </svg>`;
 
 /** 標題下的花飾分隔線：中央同心圓章，兩側對稱的卷草、葉片與漸細金線。 */
