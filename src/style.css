@@ -233,8 +233,9 @@ a.game-tile:active .game-tile__icon {
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
 .fm-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-/* 平常只有一層平面圖（蓋著顯示卡背、翻開顯示牌面）；翻牌時由 JS 臨時插入橫條做 3D 扭轉。 */
-.fm-card__inner { position: absolute; inset: 0; perspective: 600px; }
+/* 牌由 PixiJS（board.ts）畫在按鈕的位置上；按鈕透明，負責點擊與焦點。
+   PixiJS 載入前或不支援 WebGL 時，才顯示下面這層網頁版平面牌。 */
+.fm-card__inner { position: absolute; inset: 0; }
 .fm-card__flat {
   position: absolute; inset: 0; border-radius: 7px;
   background: var(--card-back) center / 100% 100% no-repeat, #16214a;
@@ -244,17 +245,8 @@ a.game-tile:active .game-tile__icon {
 .fm-card.is-turning .fm-card__flat { visibility: hidden; }
 .fm-card.is-burning .fm-card__flat, .fm-card.is-gone .fm-card__flat { visibility: hidden; }
 .fm-card.is-gone { cursor: default; }
-.fm-strips { position: absolute; inset: 0; transform-style: preserve-3d; }
-.fm-strip { position: absolute; left: 0; right: 0; height: calc(100% / 10 + 1px); transform-style: preserve-3d; }
-.fm-strip__back, .fm-strip__front {
-  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  background-size: 100% 1000%; background-position: 0 var(--y); background-repeat: no-repeat;
-}
-.fm-strip__back { background-image: var(--card-back); background-color: #16214a; }
-.fm-strip__front { background-image: var(--face); background-color: #fdf6e3; transform: rotateY(180deg); }
-.fm-strip:first-child > * { border-radius: 7px 7px 0 0; }
-.fm-strip:last-child > * { border-radius: 0 0 7px 7px; }
-.fm-burn { position: absolute; pointer-events: none; z-index: 2; }
+.fm-stage { position: fixed; left: 0; top: 0; z-index: 15; pointer-events: none; }
+.flip-match.is-gl .fm-card__flat { visibility: hidden; }
 @keyframes fm-shake {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-5px); }

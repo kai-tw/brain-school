@@ -12,7 +12,7 @@
 
 ## 開發
 
-技術：Vite + 原生 TypeScript，不用框架或遊戲引擎。需要 Node.js 22 以上。
+技術：Vite + 原生 TypeScript，不用前端框架；遊戲區的繪圖與特效用 PixiJS 8（MIT），進遊戲才載入。需要 Node.js 22 以上。
 
 ```bash
 npm install

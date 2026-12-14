@@ -4,7 +4,8 @@
 
 ## 技術選型（已定案，2026-12-14）
 
-- Vite + 原生 TypeScript，不用前端框架或遊戲引擎。
+- Vite + 原生 TypeScript，不用前端框架。
+- 遊戲區的繪圖與特效用 PixiJS 8（MIT，Kai 2026-12-14 決定）；大廳、按鈕、文字仍是網頁元素。PixiJS 另外打包，進遊戲才載入。
 - 畫面用 DOM + CSS，動畫用 CSS 3D transform 與 Web Animations API。
 - 部署到 GitHub Pages，由 GitHub Actions 自動建置。
 

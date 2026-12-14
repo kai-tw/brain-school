@@ -7,15 +7,16 @@ import { createTimer } from './timer';
 import { loadBest, saveBest } from './record';
 import { formatClock, formatDuration } from './format';
 import { launchConfetti } from './confetti';
-import { burnAway, prepareBurn } from './burn';
+import type { Board } from './board';
+
+/** 簡易翻牌（PixiJS 還沒載入或裝置不支援 WebGL 時用）的時間。 */
+const FLIP_MS = 620;
 
 /** 初始版面：4 欄 × 6 列，共 24 張（12 對）。規格見 docs/specs/flip-match.md。 */
 const COLS = 4;
 const ROWS = 6;
 /** 翻錯時兩張牌停留多久再蓋回（毫秒）。 */
 const MISMATCH_DELAY = 1000;
-/** 翻牌時把牌切成幾條橫條，由上往下錯開翻轉，做出紙牌扭轉的效果。 */
-const STRIPS = 10;
 
 /** 每種牌面轉成 data URL 一次就好；用 <img> 顯示，SVG 裡的 id 才不會在頁面上互相衝突。 */
 const faceUrls = new Map<string, string>();
@@ -30,47 +31,21 @@ function faceUrl(face: CardFace): string {
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/**
- * 扭轉翻牌（參考 Kai 提供的影片截圖）：翻牌當下才把牌切成 STRIPS 條橫條，
- * 每條各自 rotateY、由上往下錯開，翻完就拿掉橫條，只留一層平面圖。
- * 這樣 3D 圖層只在動畫那不到一秒存在，平常 24 張牌都是單純的平面元素，手機比較省。
- */
-function playFlip(inner: HTMLElement, toOpen: boolean): Promise<void> {
-  if (reduceMotion()) return Promise.resolve();
-  const strips = document.createElement('span');
-  strips.className = 'fm-strips';
-  const anims: Animation[] = [];
-  const from = toOpen ? 0 : 180;
-  for (let i = 0; i < STRIPS; i++) {
-    const strip = document.createElement('span');
-    strip.className = 'fm-strip';
-    strip.style.cssText = `top:${(i * 100) / STRIPS}%;--y:${((i / (STRIPS - 1)) * 100).toFixed(3)}%`;
-    strip.innerHTML = '<span class="fm-strip__back"></span><span class="fm-strip__front"></span>';
-    strips.append(strip);
-    anims.push(
-      strip.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${180 - from}deg)` }], {
-        duration: 520,
-        delay: i * 24,
-        easing: 'cubic-bezier(.45,.05,.3,1.2)',
-        fill: 'both',
-      }),
-    );
+/** 備用翻牌：PixiJS 無法使用時，用網頁元素左右壓扁翻面；偏好減少動態時直接切換。 */
+function fallbackFlip(el: HTMLElement, onSwap: () => void): Promise<void> {
+  if (reduceMotion()) {
+    onSwap();
+    return Promise.resolve();
   }
-  inner.append(strips);
-  anims.push(
-    strips.animate(
-      [
-        { transform: 'none' },
-        { transform: 'translateZ(40px) rotateZ(-4deg) scale(1.08)', offset: 0.45 },
-        { transform: 'none' },
-      ],
-      { duration: 520 + STRIPS * 24, easing: 'cubic-bezier(.3,.7,.4,1)' },
-    ),
-  );
-  return Promise.all(anims.map((x) => x.finished)).then(
-    () => strips.remove(),
-    () => strips.remove(),
-  );
+  const flat = el.querySelector<HTMLElement>('.fm-card__flat')!;
+  const half = { duration: FLIP_MS / 2, easing: 'ease-in-out' };
+  return flat
+    .animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], half)
+    .finished.then(() => {
+      onSwap();
+      return flat.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], half).finished;
+    })
+    .then(() => undefined);
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -124,6 +99,9 @@ export const flipMatch: GameModule = {
     let pending: number | undefined;
     let toastTimer: number | undefined;
     let dialog: HTMLElement | null = null;
+    /** PixiJS 牌桌；載入完成前或不支援時為 null，改用網頁元素顯示。 */
+    let board: Board | null = null;
+    let alive = true;
     let lastTime = 0;
     let lastIsBest = false;
 
@@ -170,20 +148,18 @@ export const flipMatch: GameModule = {
         return card;
       });
       paintBest();
-      // 等版面排好再預先準備燒熔用的資料（閒置時做，不影響開局）。
-      requestAnimationFrame(() => {
-        const r = cards[0]?.el.getBoundingClientRect();
-        prepareBurn(FACES.map(faceUrl), r?.width ?? 0, r?.height ?? 0);
-      });
+      if (board) void board.deal(cards.map((c) => c.el), cards.map((c) => faceUrl(c.face)));
     }
 
     function setOpen(card: Card, index: number, open: boolean): Promise<void> {
       card.open = open;
       card.el.setAttribute('aria-label', cardLabel(card, index));
-      const inner = card.el.firstElementChild as HTMLElement;
-      card.el.classList.add('is-turning');
-      card.el.classList.toggle('is-open', open);
-      return playFlip(inner, open).then(() => card.el.classList.remove('is-turning'));
+      const swap = () => card.el.classList.toggle('is-open', open);
+      if (board) {
+        swap();
+        return board.flip(index, open);
+      }
+      return fallbackFlip(card.el, swap);
     }
 
     function flip(card: Card, index: number) {
@@ -204,14 +180,25 @@ export const flipMatch: GameModule = {
         if (allDone) stopClock();
         flipped
           .then(() => new Promise((r) => window.setTimeout(r, 250)))
-          .then(() => Promise.all([a, b].map((c) => burnAway(c.el, faceUrl(c.face)))))
+          .then(() =>
+            Promise.all(
+              [a, b].map((c) => {
+                c.el.classList.add('is-gone');
+                if (board) return board.burn(cards.indexOf(c));
+                return c.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished.then(() => undefined);
+              }),
+            ),
+          )
           .then(() => {
             if (allDone) celebrate();
           });
       } else {
         busy = true;
         flipped.then(() => {
-          for (const c of [a, b]) c.el.classList.add('is-wrong');
+          for (const c of [a, b]) {
+            if (board) void board.shake(cards.indexOf(c));
+            else c.el.classList.add('is-wrong');
+          }
           pending = window.setTimeout(() => {
             for (const c of [a, b]) {
               c.el.classList.remove('is-wrong');
@@ -308,6 +295,18 @@ export const flipMatch: GameModule = {
     deal();
     paintText();
 
+    // PixiJS 另外打包、進遊戲才載入，大廳不受影響。載入前先用網頁元素顯示牌背。
+    void import('./board')
+      .then(async ({ Board }) => {
+        if (!alive) return;
+        const b = new Board(root, cardBackUrl);
+        await b.deal(cards.map((c) => c.el), cards.map((c) => faceUrl(c.face)));
+        if (!alive) return b.destroy();
+        board = b;
+        root.classList.add('is-gl');
+      })
+      .catch((err) => console.warn('[flip-match] PixiJS 無法啟用，改用簡易畫面：', err));
+
     return {
       start() {},
       pause() {
@@ -317,6 +316,8 @@ export const flipMatch: GameModule = {
         if (!finished) timer.resume();
       },
       destroy() {
+        alive = false;
+        board?.destroy();
         clearTimeout(pending);
         clearTimeout(toastTimer);
         timer.stop();
