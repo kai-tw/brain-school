@@ -11,3 +11,4 @@
 | 字型 Cormorant Garamond（`@fontsource/cormorant-garamond`） | Christian Thalmann | SIL Open Font License 1.1 |
 | `src/games/flip-match/faces.ts`（翻翻樂 12 種牌面圖案） | 專案自製（Claude 繪製） | 保留所有權利，見 ASSETS_LICENSE.md |
 | `faces.ts` 地球儀牌面中的大陸輪廓 | 改編自 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji)「Globe showing Europe-Africa」Flat 版（Copyright (c) Microsoft Corporation） | MIT |
+| `faces.ts` 地球儀牌面的支架比例 | 參考 [Phosphor Icons](https://github.com/phosphor-icons/core)「globe-stand」（Copyright (c) 2023 Phosphor Icons） | MIT |
