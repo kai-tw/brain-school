@@ -2,7 +2,9 @@ import './style.css';
 import { applyDocumentLang, getLocale, LOCALES, onLocaleChange, setLocale, t, type Locale } from './i18n';
 import { findGame, GAMES } from './games/registry';
 import type { GameInstance } from './games/types';
-import { CAMPUS_SVG, CREST_SVG, LOCK_SVG, STARS_SVG, titleSvg } from './ui/scene';
+import { CAMPUS_SVG, CORNER_SVG, CREST_SVG, FLOURISH_SVG, LOCK_SVG, STARS_SVG, titleSvg } from './ui/scene';
+
+const CORNERS = ['tl', 'tr', 'bl', 'br'].map((c) => `<span class="panel__corner panel__corner--${c}">${CORNER_SVG}</span>`).join('');
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -49,9 +51,11 @@ function renderLobby(): void {
     <div class="lobby__logo">
       ${CREST_SVG}
       <h1 class="lobby__title"></h1>
+      ${FLOURISH_SVG}
       <p class="ribbon lobby__tagline"></p>
     </div>
     <div class="panel">
+      ${CORNERS}
       <h2 class="panel__plaque"></h2>
       <ul class="lobby__grid"></ul>
     </div>
@@ -109,7 +113,7 @@ function renderGame(gameId: string): void {
       <a class="btn-back" href="#/"></a>
       <h1 class="game-screen__title"></h1>
     </div>
-    <div class="panel game-screen__stage"></div>
+    <div class="panel"><div class="game-screen__stage"></div>${CORNERS}</div>
   `;
   const back = section.querySelector<HTMLElement>('.btn-back')!;
   const title = section.querySelector<HTMLElement>('.game-screen__title')!;

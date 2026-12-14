@@ -11,34 +11,104 @@ export const STARS_SVG = `
   <path class="tw" d="M60 70l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#e2bf6a" style="animation-delay:.6s"/>
 </svg>`;
 
-const win = (x: number, y: number, delay: number | null, w = 16, h = 24) =>
+const lamp = (x: number, delay: number) => `
+  <rect x="${x - 1.5}" y="196" width="3" height="52" fill="#0b1024"/>
+  <rect x="${x - 6}" y="186" width="12" height="12" rx="2" fill="#0b1024"/>
+  <circle class="glow" cx="${x}" cy="192" r="4.5" fill="#ffd978" style="animation-delay:${delay}s"/>
+  <circle cx="${x}" cy="192" r="14" fill="url(#lamp-halo)"/>`;
+
+const arch = (x: number, y: number, w: number, h: number, delay: number | null) =>
   delay === null
-    ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" opacity=".35"/>`
-    : `<rect class="glow" x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" style="animation-delay:${delay}s"/>`;
+    ? `<path d="M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}z" opacity=".3"/>`
+    : `<path class="glow" style="animation-delay:${delay}s" d="M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}z"/>`;
+
+const fence = () => {
+  let bars = '';
+  for (let x = 4; x < 390; x += 9) {
+    if (x > 168 && x < 222) continue;
+    bars += `<path d="M${x} 262V236l2-5 2 5v26" fill="#080d1e"/>`;
+  }
+  return bars;
+};
 
 export const CAMPUS_SVG = `
 <svg class="scene__campus" viewBox="0 0 390 270" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-  <circle cx="18" cy="215" r="34" fill="#0e1630"/><circle cx="372" cy="210" r="38" fill="#0e1630"/>
-  <polygon points="10,140 80,104 150,140" fill="#16213f"/><rect x="20" y="140" width="120" height="110" fill="#121b36"/>
-  <polygon points="240,140 310,104 380,140" fill="#16213f"/><rect x="250" y="140" width="120" height="110" fill="#121b36"/>
-  <polygon points="128,96 195,58 262,96" fill="#1a2648"/><rect x="140" y="96" width="110" height="154" fill="#141f3d"/>
-  <rect x="175" y="30" width="40" height="40" fill="#141f3d"/><polygon points="170,32 195,0 220,32" fill="#1a2648"/>
-  <circle class="glow" cx="195" cy="50" r="11" fill="#f2c66d"/>
-  <path d="M195 50v-7M195 50h5" stroke="#3a2a10" stroke-width="2" stroke-linecap="round"/>
+  <defs>
+    <radialGradient id="lamp-halo"><stop offset="0" stop-color="#ffd978" stop-opacity=".45"/><stop offset="1" stop-color="#ffd978" stop-opacity="0"/></radialGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2850"/><stop offset="1" stop-color="#111a36"/></linearGradient>
+  </defs>
+  <!-- 兩側塔樓與尖頂 -->
+  <rect x="30" y="92" width="44" height="158" fill="url(#stone)"/><polygon points="26,94 52,20 78,94" fill="#16214a"/>
+  <rect x="316" y="92" width="44" height="158" fill="url(#stone)"/><polygon points="312,94 338,20 364,94" fill="#16214a"/>
+  <path d="M52 20v-12M338 20v-12" stroke="#e2bf6a" stroke-width="1.5"/>
+  <circle cx="52" cy="6" r="2.5" fill="#e2bf6a"/><circle cx="338" cy="6" r="2.5" fill="#e2bf6a"/>
+  <!-- 側翼 -->
+  <rect x="74" y="140" width="242" height="110" fill="#141f40"/>
+  <rect x="74" y="134" width="242" height="8" fill="#1d2b55"/>
+  <!-- 中央圓頂與山牆 -->
+  <rect x="150" y="104" width="90" height="146" fill="url(#stone)"/>
+  <path d="M158 104a37 37 0 0 1 74 0z" fill="#1d2b55"/>
+  <rect x="190" y="52" width="10" height="16" fill="#1d2b55"/><path d="M195 52v-14" stroke="#e2bf6a" stroke-width="1.5"/><circle cx="195" cy="36" r="3" fill="#e2bf6a"/>
+  <path d="M158 104a37 37 0 0 1 74 0" fill="none" stroke="#e2bf6a" stroke-width="1" opacity=".5"/>
+  <polygon points="144,142 195,112 246,142" fill="#1d2b55" stroke="#e2bf6a" stroke-width="1" stroke-opacity=".5"/>
+  <circle class="glow" cx="195" cy="130" r="7" fill="#f2c66d"/>
+  <g fill="#22315e">${[156, 174, 208, 226].map((x) => `<rect x="${x}" y="146" width="8" height="104"/>`).join('')}</g>
+  <!-- 窗戶 -->
   <g fill="#f2c66d">
-    ${win(36, 160, 0)}${win(66, 160, 1)}${win(96, 160, null)}${win(66, 200, 2)}
-    ${win(278, 160, 0.5)}${win(308, 160, null)}${win(338, 160, 1.5)}${win(308, 200, 2.5)}
-    ${win(156, 116, 0, 16, 26)}${win(218, 116, 1.3, 16, 26)}${win(180, 196, 0.7, 30, 54)}
+    ${arch(42, 110, 20, 30, 0.3)}${arch(42, 160, 20, 30, null)}${arch(42, 206, 20, 30, 1.8)}
+    ${arch(328, 110, 20, 30, 1.1)}${arch(328, 160, 20, 30, 2.2)}${arch(328, 206, 20, 30, null)}
+    ${arch(88, 160, 16, 28, 0.6)}${arch(114, 160, 16, 28, null)}${arch(88, 206, 16, 28, 2.6)}${arch(114, 206, 16, 28, 1.4)}
+    ${arch(260, 160, 16, 28, 1.9)}${arch(286, 160, 16, 28, 0.9)}${arch(260, 206, 16, 28, null)}${arch(286, 206, 16, 28, 2.9)}
+    ${arch(184, 196, 22, 54, 0.7)}
   </g>
+  <!-- 鐵柵門與街燈 -->
   <rect x="-200" y="248" width="790" height="22" fill="#0a1024"/>
+  ${fence()}
+  <rect x="-200" y="244" width="790" height="3" fill="#080d1e"/>
+  <path d="M170 262v-30q25-18 50 0v30" fill="none" stroke="#c9a24b" stroke-width="2" opacity=".8"/>
+  <path d="M195 232v30M182 238v24M208 238v24" stroke="#c9a24b" stroke-width="1.5" opacity=".8"/>
+  ${lamp(140, 0.4)}${lamp(250, 1.6)}
 </svg>`;
 
+/** 徽章：盾牌、桂冠與小皇冠。 */
 export const CREST_SVG = `
-<svg class="crest" viewBox="0 0 64 64" aria-hidden="true">
-  <path d="M32 3 58 12v20c0 15-11 25-26 29C17 57 6 47 6 32V12z" fill="#1f2f4f" stroke="#e2bf6a" stroke-width="3"/>
-  <path d="M14 27 32 18l18 9-18 9z" fill="#e2bf6a"/>
-  <path d="M21 31v8c0 3 5 6 11 6s11-3 11-6v-8l-11 5z" fill="#f4ecd8"/>
-  <path d="M50 27v10" stroke="#e2bf6a" stroke-width="2"/><circle cx="50" cy="39" r="2.5" fill="#e2bf6a"/>
+<svg class="crest" viewBox="0 0 120 112" aria-hidden="true">
+  <g fill="none" stroke="#e2bf6a" stroke-width="2.5" stroke-linecap="round">
+    <path d="M30 98C12 84 8 60 16 38"/><path d="M90 98c18-14 22-38 14-60"/>
+  </g>
+  <g fill="#e2bf6a">
+    ${[[14, 48, -40], [12, 62, -20], [14, 76, 0], [20, 88, 25], [30, 96, 50]]
+      .map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="7" ry="3.2" transform="rotate(${r} ${x} ${y})"/><ellipse cx="${120 - x}" cy="${y}" rx="7" ry="3.2" transform="rotate(${-r} ${120 - x} ${y})"/>`)
+      .join('')}
+  </g>
+  <path d="M45 18l6 6 9-10 9 10 6-6-3 12H48z" fill="#e2bf6a"/>
+  <circle cx="60" cy="13" r="2" fill="#fff4c9"/>
+  <path d="M60 32 86 41v20c0 15-11 25-26 29-15-4-26-14-26-29V41z" fill="#1f2f4f" stroke="#e2bf6a" stroke-width="3"/>
+  <path d="M60 36 82 44v17c0 13-9 21-22 25-13-4-22-12-22-25V44z" fill="none" stroke="#e2bf6a" stroke-width="1" opacity=".6"/>
+  <path d="M42 56 60 47l18 9-18 9z" fill="#e2bf6a"/>
+  <path d="M49 60v8c0 3 5 6 11 6s11-3 11-6v-8l-11 5z" fill="#f4ecd8"/>
+  <path d="M78 56v10" stroke="#e2bf6a" stroke-width="2"/><circle cx="78" cy="68" r="2.5" fill="#e2bf6a"/>
+</svg>`;
+
+/** 標題下的金色花飾分隔線。 */
+export const FLOURISH_SVG = `
+<svg class="flourish" viewBox="0 0 240 20" aria-hidden="true">
+  <g fill="none" stroke="#e2bf6a" stroke-width="1.5" stroke-linecap="round">
+    <path d="M6 10h86M148 10h86"/>
+    <path d="M92 10c8-8 16-8 20 0-4 8-12 8-20 0zM148 10c-8-8-16-8-20 0 4 8 12 8 20 0z"/>
+  </g>
+  <path d="M120 3l5 7-5 7-5-7z" fill="#e2bf6a"/>
+  <circle cx="4" cy="10" r="2" fill="#e2bf6a"/><circle cx="236" cy="10" r="2" fill="#e2bf6a"/>
+</svg>`;
+
+/** 面板四角的金色飾角。 */
+export const CORNER_SVG = `
+<svg viewBox="0 0 40 40" aria-hidden="true">
+  <g fill="none" stroke="#c9a24b" stroke-width="1.6" stroke-linecap="round">
+    <path d="M4 36V12q0-8 8-8h24"/><path d="M10 30V16q0-6 6-6h14"/>
+    <path d="M16 16c6 0 8 4 6 8-3 2-6 0-6-3"/>
+  </g>
+  <circle cx="4" cy="36" r="2" fill="#c9a24b"/><circle cx="36" cy="4" r="2" fill="#c9a24b"/>
 </svg>`;
 
 export const LOCK_SVG = `
