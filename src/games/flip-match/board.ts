@@ -250,7 +250,12 @@ export class Board {
         const c = document.createElement('canvas');
         c.width = Math.max(2, Math.round(w * dpr));
         c.height = Math.max(2, Math.round(h * dpr));
-        c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+        const g = c.getContext('2d')!;
+        // 靜止時的牌也要圓角（跟翻牌著色器、陰影同一個半徑）；卡背圖本身是方角。
+        g.beginPath();
+        g.roundRect(0, 0, c.width, c.height, RADIUS * dpr);
+        g.clip();
+        g.drawImage(img, 0, 0, c.width, c.height);
         return Texture.from(c);
       });
       this.textures.set(key, p);
