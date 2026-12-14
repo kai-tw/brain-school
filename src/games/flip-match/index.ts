@@ -214,7 +214,7 @@ export const flipMatch: GameModule = {
     function stopClock() {
       finished = true;
       timer.stop();
-      lastTime = timer.elapsed();
+      lastTime = Math.round(timer.elapsed()); // 跟存檔用同一個數字，畫面上的用時和最佳紀錄才會一致
       timeEl.textContent = formatClock(lastTime);
       lastIsBest = saveBest(lastTime);
       paintBest();
