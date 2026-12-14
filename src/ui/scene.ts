@@ -131,15 +131,31 @@ export const CREST_SVG = `
   <path d="M78 56v10" stroke="#e2bf6a" stroke-width="2"/><circle cx="78" cy="68" r="2.5" fill="#e2bf6a"/>
 </svg>`;
 
-/** 標題下的金色花飾分隔線。 */
+/** 標題下的花飾分隔線：中央同心圓章，兩側對稱的卷草、葉片與漸細金線。 */
+const FLOURISH_HALF = `
+  <path d="M112 19.1L22 19.7v.6l90 .6z" fill="url(#fl-gold)"/>
+  <path d="M100 24H52M100 16H64" stroke="url(#fl-gold)" stroke-width=".6"/>
+  <path d="M140 20c-8 0-12-8-20-8s-10 8-4 10c5 2 7-4 3-5" fill="none" stroke="url(#fl-gold)" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M140 20c-8 0-12 8-20 8s-10-8-4-10c5-2 7 4 3 5" fill="none" stroke="url(#fl-gold)" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M132 14q-6-7-13-6 4 6 13 6zM132 26q-6 7-13 6 4-6 13-6z" fill="url(#fl-gold)"/>
+  <path d="M110 20c-4-6-10-8-16-6 4 4 10 6 16 6zM110 20c-4 6-10 8-16 6 4-4 10-6 16-6z" fill="url(#fl-gold)" opacity=".85"/>
+  <path d="M22 20c-7 0-11-6-7-9 4-3 8 1 5 4" fill="none" stroke="url(#fl-gold)" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M22 20c-7 0-11 6-7 9 4 3 8-1 5-4" fill="none" stroke="url(#fl-gold)" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M7 20l3-3 3 3-3 3z" fill="url(#fl-gold)"/>
+  <circle cx="3" cy="20" r="1.4" fill="#e2bf6a"/>
+  <circle cx="84" cy="20" r="1.8" fill="#fff1bf"/><circle cx="62" cy="20" r="1.4" fill="#fff1bf"/><circle cx="42" cy="20" r="1.1" fill="#fff1bf"/>`;
+
 export const FLOURISH_SVG = `
-<svg class="flourish" viewBox="0 0 240 20" aria-hidden="true">
-  <g fill="none" stroke="#e2bf6a" stroke-width="1.5" stroke-linecap="round">
-    <path d="M6 10h86M148 10h86"/>
-    <path d="M92 10c8-8 16-8 20 0-4 8-12 8-20 0zM148 10c-8-8-16-8-20 0 4 8 12 8 20 0z"/>
-  </g>
-  <path d="M120 3l5 7-5 7-5-7z" fill="#e2bf6a"/>
-  <circle cx="4" cy="10" r="2" fill="#e2bf6a"/><circle cx="236" cy="10" r="2" fill="#e2bf6a"/>
+<svg class="flourish" viewBox="0 0 300 40" aria-hidden="true">
+  <defs><linearGradient id="fl-gold" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff1bf"/><stop offset=".5" stop-color="#e2bf6a"/><stop offset="1" stop-color="#a8741f"/>
+  </linearGradient></defs>
+  <g>${FLOURISH_HALF}</g>
+  <g transform="translate(300 0) scale(-1 1)">${FLOURISH_HALF}</g>
+  <circle cx="150" cy="20" r="8.5" fill="#1f2f4f" stroke="url(#fl-gold)" stroke-width="1.6"/>
+  <circle cx="150" cy="20" r="5.5" fill="none" stroke="#e2bf6a" stroke-width=".8"/>
+  <circle cx="150" cy="20" r="2.4" fill="#fff1bf"/>
+  <path d="M150 3l3 5-3 3-3-3zM150 37l3-5-3-3-3 3z" fill="url(#fl-gold)"/>
 </svg>`;
 
 /** 面板四角的飾角：同心圓角章，加上英式卷草與雙線框。 */
