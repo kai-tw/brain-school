@@ -73,7 +73,7 @@ export const flipMatch: GameModule = {
   id: 'flip-match',
   nameKey: 'game.flip-match.name',
   descKey: 'game.flip-match.desc',
-  iconSvg,
+  iconSvg: iconSvg.replace('%FACE%', faceUrl(FACES.find((f) => f.id === 'quill') ?? FACES[0])),
   accent: '#1f2f4f',
   mount(container, ctx) {
     const root = document.createElement('div');
