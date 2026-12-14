@@ -84,6 +84,9 @@ body[data-screen='lobby'] .top__title { visibility: hidden; }
   background: linear-gradient(#0f1730, #0f1730) padding-box, var(--metal-gold) border-box;
   box-shadow: var(--gold-glow); color: var(--cream);
   font: inherit; font-size: .9rem; font-weight: 500;
+  /* select 的寬度由最長的選項決定，較短的「English」要靠這兩行才會置中 */
+  text-align: center; text-align-last: center;
+  min-width: 7.5em;
 }
 .top__lang option { color: var(--navy); background: #fff; }
 
