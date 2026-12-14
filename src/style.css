@@ -43,7 +43,8 @@ a { color: inherit; text-decoration: none; }
 @keyframes tw { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
 @keyframes glow { 0%, 100% { opacity: .6 } 50% { opacity: 1 } }
 @keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
-@keyframes shine { 0%, 65% { left: -70% } 100% { left: 140% } }
+/* 只動 transform，交給 GPU 合成，不會每格重新排版（Kai 2026-12-14：iPhone 玩起來會熱） */
+@keyframes shine { 0%, 65% { transform: translateX(0) rotate(20deg) } 100% { transform: translateX(525%) rotate(20deg) } }
 @keyframes sheen { 0% { background-position: 0 0, 0% 50% } 100% { background-position: 0 0, 100% 50% } }
 @keyframes halo { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 214, 120, .35)) } 50% { filter: drop-shadow(0 0 10px rgba(255, 214, 120, .7)) } }
 .tw { animation: tw 2.6s ease-in-out infinite; }
@@ -73,6 +74,11 @@ a { color: inherit; text-decoration: none; }
   transition: opacity 300ms ease;
 }
 body[data-screen='play'] .scene__campus { opacity: .35; }
+/* 遊戲中背景全部靜止：玩家看的是牌桌，背景還在動只會讓手機一直重畫、發熱（Kai 2026-12-14）。
+   牌桌金框的流光也停，沒有翻牌時整個畫面完全不需要重繪。 */
+body[data-screen='play'] .scene .glow,
+body[data-screen='play'] .game-screen .panel { animation: none; }
+body[data-screen='play'] .starfield__twinkle { display: none; }
 
 /* ── 頁首 ── */
 .top {
@@ -136,7 +142,7 @@ body[data-screen='lobby'] .top__title { visibility: hidden; }
 
 /* ── 大廳 ── */
 .lobby__logo { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.crest { width: 124px; height: auto; animation: halo 4s ease-in-out infinite; }
+.crest { width: 124px; height: auto; filter: drop-shadow(0 0 7px rgba(255, 214, 120, .5)); } /* 原本光暈會呼吸，但 filter 動畫每格都要重畫，改成固定光暈 */
 .flourish { width: min(300px, 80vw); height: auto; margin-top: -4px; }
 .motto {
   margin: -4px 0 2px; font-family: 'Cinzel', serif; font-weight: 600;
@@ -290,11 +296,6 @@ a.game-tile { -webkit-user-drag: none; user-select: none; -webkit-user-select: n
 .fm-card.is-gone { cursor: default; }
 .fm-stage { position: fixed; left: 0; top: 0; z-index: 15; pointer-events: none; }
 .flip-match.is-gl .fm-card__flat, .flip-match.is-loading .fm-card__flat { visibility: hidden; }
-@keyframes fm-shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-5px); }
-  40%, 80% { transform: translateX(5px); }
-}
 
 .flip-match__toast {
   position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 30;
@@ -402,7 +403,7 @@ a.game-tile { -webkit-user-drag: none; user-select: none; -webkit-user-select: n
 @keyframes fm-fade { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .fm-card.is-wrong, .fm-cert, .fm-cert__paper, .fm-cert__body, .fm-cert__seal, .fm-cert__scroll, .fm-btn--primary, .fm-btn--primary::after { animation: none !important; }
+  .fm-cert, .fm-cert__paper, .fm-cert__body, .fm-cert__seal, .fm-cert__scroll, .fm-btn--primary, .fm-btn--primary::after { animation: none !important; }
 }
 
 /* 遊戲中：收掉頁首（語言在大廳切換），面板內距縮小，把空間都留給牌。 */
