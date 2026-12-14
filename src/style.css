@@ -54,7 +54,14 @@ a { color: inherit; text-decoration: none; }
 
 /* ── 場景 ── */
 .scene { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-.scene__stars { position: absolute; top: 0; left: 0; width: 100%; height: 55%; }
+.starfield { position: absolute; inset: 0; width: 100%; height: 100%; }
+.starfield__twinkle { position: absolute; inset: 0; }
+.starfield__twinkle i {
+  position: absolute; border-radius: 50%; translate: -50% -50%;
+  background: rgb(var(--c)); box-shadow: 0 0 4px 1px rgba(var(--c), .55), 0 0 10px 2px rgba(var(--c), .18);
+  animation: scintillate 4s ease-in-out infinite;
+}
+@keyframes scintillate { 0%, 100% { opacity: .85 } 18% { opacity: .35 } 30% { opacity: 1 } 52% { opacity: .55 } 70% { opacity: .95 } }
 .scene__moon {
   position: absolute; top: 74px; right: max(30px, calc(50% - 165px));
   width: 46px; height: 46px; border-radius: 50%;
@@ -77,23 +84,54 @@ body[data-screen='play'] .scene__campus { opacity: .35; }
 .top__home { min-height: 44px; display: flex; align-items: center; }
 .top__title { font-family: var(--display); font-weight: 900; font-size: 1.15rem; letter-spacing: .15em; color: var(--gold); }
 body[data-screen='lobby'] .top__title { visibility: hidden; }
-.top__lang select {
-  appearance: none; -webkit-appearance: none;
-  min-height: 44px; padding: 0 16px; border-radius: 22px;
+.lang-btn {
+  appearance: none; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 16px 0 12px; border-radius: 22px;
   border: 2px solid transparent;
   background: linear-gradient(#0f1730, #0f1730) padding-box, var(--metal-gold) border-box;
-  box-shadow: var(--gold-glow); color: var(--cream);
+  box-shadow: 0 3px 0 #05081a, var(--gold-glow); color: var(--cream);
   font: inherit; font-size: .9rem; font-weight: 500;
-  /* select 的寬度由最長的選項決定，較短的「English」要靠這兩行才會置中 */
-  text-align: center; text-align-last: center;
-  min-width: 7.5em;
 }
-.top__lang option { color: var(--navy); background: #fff; }
+.lang-btn__icon { width: 18px; height: 18px; color: var(--gold); flex: none; }
+.lang-btn.is-pressed { translate: 0 2px; box-shadow: 0 1px 0 #05081a, var(--gold-glow); filter: brightness(.9); transition-duration: .06s; }
+
+/* 語言選擇視窗 */
+.lang-dialog { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; }
+.lang-dialog__backdrop { position: absolute; inset: 0; background: rgba(4, 7, 22, .62); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: lang-fade .2s ease both; }
+.lang-dialog__panel {
+  position: relative; width: min(100%, 340px); padding: 22px 18px 18px;
+  color: var(--navy); border: 4px solid transparent; border-radius: 22px;
+  background: linear-gradient(180deg, var(--parchment) 0%, var(--parchment-2) 100%) padding-box, var(--metal-gold) border-box;
+  box-shadow: 0 8px 0 var(--gold-dark), 0 20px 40px rgba(0, 0, 0, .55), var(--gold-glow);
+  animation: lang-pop .26s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.lang-dialog__title { margin: 0 0 14px; text-align: center; font-family: var(--display); font-weight: 700; font-size: 1.2rem; letter-spacing: .12em; }
+.lang-dialog__list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.lang-option {
+  width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+  text-align: left; font: inherit; color: var(--navy);
+  border: 2px solid rgba(156, 134, 80, .45); border-radius: 14px;
+  background: rgba(255, 252, 242, .75); box-shadow: 0 3px 0 rgba(156, 134, 80, .45);
+}
+.lang-option.is-selected { border-color: #c9a24b; background: #fffaf0; box-shadow: 0 3px 0 #a97d28, 0 0 0 3px rgba(226, 191, 106, .35); }
+.lang-option.is-pressed { translate: 0 2px; box-shadow: 0 1px 0 rgba(156, 134, 80, .6); transition-duration: .06s; }
+.lang-option__text { flex: 1; display: grid; gap: 2px; }
+.lang-option__label { font-family: var(--serif); font-weight: 700; font-size: 1.12rem; }
+.lang-option__hint { font-size: .85rem; color: var(--ink-soft); }
+.lang-option__check { width: 28px; height: 28px; flex: none; color: #b8892c; opacity: 0; transform: scale(.4); transition: opacity .18s, transform .22s cubic-bezier(.2, 1.6, .4, 1); }
+.lang-option__check svg { width: 100%; height: 100%; display: block; }
+.lang-option.is-selected .lang-option__check { opacity: 1; transform: scale(1); }
+.lang-dialog .lang-dialog__close { width: 100%; color: var(--navy); background: rgba(255, 252, 242, .5); border-color: rgba(156, 134, 80, .55); box-shadow: 0 3px 0 rgba(156, 134, 80, .45); }
+.lang-dialog.is-closing .lang-dialog__backdrop { animation: lang-fade .2s ease reverse both; }
+.lang-dialog.is-closing .lang-dialog__panel { animation: lang-fade .2s ease reverse both; }
+@keyframes lang-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes lang-pop { from { opacity: 0; transform: translateY(14px) scale(.94) } to { opacity: 1; transform: none } }
 
 .screen {
   position: relative; z-index: 1;
   max-width: 560px; margin: 0 auto;
-  padding: 0 18px calc(220px + env(safe-area-inset-bottom));
+  /* 底部只留一點呼吸空間；校舍是固定在畫面底的背景，不用替它撐高頁面（Kai 2026-12-14：沒超出卻有捲軸）。 */
+  padding: 0 18px calc(24px + env(safe-area-inset-bottom));
 }
 
 /* ── 大廳 ── */
@@ -178,10 +216,13 @@ body[data-screen='lobby'] .top__title { visibility: hidden; }
   transform: rotate(20deg);
   animation: shine 3.6s ease-in-out infinite;
 }
-a.game-tile:active .game-tile__icon {
-  animation-play-state: paused;
-  transform: translateY(6px);
-  box-shadow: 0 2px 0 var(--navy-deep), 0 6px 10px rgba(0, 0, 0, .4), inset 0 3px 0 rgba(255, 255, 255, .28);
+/* 按下：整顆往下沉到底座上（用獨立的 translate 屬性，才不會被上下漂浮的 transform 動畫蓋掉）。
+   按壓狀態由 main.ts 的 .is-pressed 控制，拖出按鈕範圍或放開都會正確彈回。 */
+a.game-tile .game-tile__icon { transition: translate .16s cubic-bezier(.3, 1.6, .5, 1), box-shadow .16s ease, filter .16s ease; }
+a.game-tile.is-pressed .game-tile__icon {
+  translate: 0 7px; filter: brightness(.93);
+  box-shadow: 0 1px 0 var(--navy-deep), 0 4px 8px rgba(0, 0, 0, .4), 0 0 10px rgba(255, 214, 120, .35), inset 0 3px 0 rgba(255, 255, 255, .2);
+  transition-duration: .06s;
 }
 .game-tile__name { font-family: var(--display); font-weight: 700; font-size: 1.2rem; }
 .game-tile__desc { font-size: .85rem; line-height: 1.5; color: var(--ink-soft); }
@@ -195,6 +236,8 @@ a.game-tile:active .game-tile__icon {
 .game-tile--locked .game-tile__desc { color: #6e6247; }
 
 /* ── 遊戲畫面 ── */
+.btn-back, .btn-sound, .fm-btn, .lang-btn, .lang-option { cursor: pointer; transition: translate .16s cubic-bezier(.3, 1.6, .5, 1), box-shadow .16s ease, filter .16s ease; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+a.game-tile { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
 .game-screen__bar { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
 .btn-back {
   min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
@@ -206,7 +249,7 @@ a.game-tile:active .game-tile__icon {
 }
 .btn-back__icon { width: 1.15em; height: 1.15em; flex: none; color: var(--gold); }
 .btn-back__label { display: block; line-height: 1; padding-top: .08em; }
-.btn-back:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--navy-deep); }
+.btn-back.is-pressed { translate: 0 3px; box-shadow: 0 1px 0 var(--navy-deep), var(--gold-glow); filter: brightness(.9); transition-duration: .06s; }
 .game-screen__title { margin: 0; min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--display); font-weight: 900; font-size: clamp(1.05rem, 5.2vw, 1.4rem); color: var(--gold); }
 
 .flip-match { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -246,7 +289,7 @@ a.game-tile:active .game-tile__icon {
 .fm-card.is-burning .fm-card__flat, .fm-card.is-gone .fm-card__flat { visibility: hidden; }
 .fm-card.is-gone { cursor: default; }
 .fm-stage { position: fixed; left: 0; top: 0; z-index: 15; pointer-events: none; }
-.flip-match.is-gl .fm-card__flat { visibility: hidden; }
+.flip-match.is-gl .fm-card__flat, .flip-match.is-loading .fm-card__flat { visibility: hidden; }
 @keyframes fm-shake {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-5px); }
@@ -337,7 +380,7 @@ a.game-tile:active .game-tile__icon {
   font-family: var(--serif); font-weight: 700; font-size: 1.1rem; color: #fbe9c6; background: #22306a; cursor: pointer;
   box-shadow: 0 4px 0 #0a1028; touch-action: manipulation;
 }
-.fm-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0a1028; }
+.fm-btn.is-pressed { translate: 0 3px; box-shadow: 0 1px 0 #0a1028; filter: brightness(.9); transition-duration: .06s; }
 .fm-btn--primary {
   position: relative; overflow: hidden; isolation: isolate; color: #3b2a08; border-color: #fff3c4;
   background: var(--metal-gold); background-size: 300% 100%;
@@ -355,6 +398,7 @@ a.game-tile:active .game-tile__icon {
 @keyframes fm-gold-flow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
 @keyframes fm-sheen { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(240%) skewX(-20deg); } }
 .fm-btn--plain { background: transparent; box-shadow: none; border-color: rgba(233, 197, 100, .35); }
+.fm-btn--primary.is-pressed { box-shadow: 0 1px 0 #6d4c14, var(--gold-glow), inset 0 1px 0 rgba(255, 255, 255, .6); }
 @keyframes fm-fade { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -370,7 +414,7 @@ body[data-screen='play'] .screen { padding: max(10px, env(safe-area-inset-top)) 
   background: linear-gradient(180deg, var(--navy-hi), var(--navy)) padding-box, var(--metal-gold) border-box;
   box-shadow: 0 4px 0 var(--navy-deep), var(--gold-glow);
 }
-.btn-sound:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--navy-deep); }
+.btn-sound.is-pressed { translate: 0 3px; box-shadow: 0 1px 0 var(--navy-deep), var(--gold-glow); filter: brightness(.9); transition-duration: .06s; }
 .btn-sound svg { width: 26px; height: 26px; }
 .btn-sound .btn-sound__x { display: none; }
 .btn-sound.is-off { color: #b9ad8e; }
@@ -391,4 +435,18 @@ html[lang='en'] .game-tile__desc { font-size: 1rem; }
 html[lang='zh-Hant-TW'] {
   --display: 'Noto Serif TC', 'Songti TC', serif;
   --serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+}
+
+/* 矮螢幕（iPhone 13 以下）收緊大廳，讓整頁一眼看完、不用捲。 */
+@media (max-height: 760px) {
+  .crest { width: 96px; }
+  .lobby__logo { gap: 6px; }
+  .panel { margin-top: 32px; padding-top: 38px; padding-bottom: 22px; }
+}
+@media (max-height: 620px) {
+  .crest { width: 72px; }
+  .top { padding-top: max(8px, env(safe-area-inset-top)); }
+  .lobby__logo { gap: 4px; margin-top: -6px; }
+  .game-tile__icon { width: min(104px, 100%); }
+  .panel { padding-bottom: 16px; }
 }

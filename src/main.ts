@@ -1,14 +1,18 @@
 import './fonts';
 import './style.css';
-import { applyDocumentLang, getLocale, LOCALES, onLocaleChange, setLocale, t, type Locale } from './i18n';
+import { applyDocumentLang, getLocale, LOCALES, onLocaleChange, setLocale, t, type Locale, type MessageKey } from './i18n';
 import { findGame, GAMES } from './games/registry';
 import type { GameInstance } from './games/types';
 import { installAudioUnlock, onSoundChange, playClick, resumeAudio, setSoundEnabled, soundEnabled, suspendAudio } from './audio/audio';
-import { CAMPUS_SVG, CORNER_SVG, CREST_SVG, FLOURISH_SVG, LOCK_SVG, STARS_SVG, titleSvg } from './ui/scene';
+import { CAMPUS_SVG, CORNER_SVG, CREST_SVG, FLOURISH_SVG, LOCK_SVG, titleSvg } from './ui/scene';
+import { mountStarfield } from './ui/starfield';
 
 const CORNERS = ['tl', 'tr', 'bl', 'br'].map((c) => `<span class="panel__corner panel__corner--${c}">${CORNER_SVG}</span>`).join('');
 
 const SOUND_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="btn-sound__body" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/><g class="btn-sound__waves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></g><g class="btn-sound__x" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></g></svg>`;
+
+const GLOBE_ICON = `<svg class="lang-btn__icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></svg>`;
+const CHECK_ICON = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fffaf0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -16,25 +20,83 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 const scene = document.createElement('div');
 scene.className = 'scene';
 scene.setAttribute('aria-hidden', 'true');
-scene.innerHTML = `${STARS_SVG}<div class="scene__moon"></div>${CAMPUS_SVG}`;
+scene.innerHTML = `<div class="scene__moon"></div>${CAMPUS_SVG}`;
+mountStarfield(scene);
 
 // ── 頁首：語言切換 ──────────────────────────────────
 const header = document.createElement('header');
 header.className = 'top';
 header.innerHTML = `
   <a class="top__home" href="#/"><span class="top__title"></span></a>
-  <label class="top__lang">
-    <span class="visually-hidden"></span>
-    <select></select>
-  </label>
+  <button type="button" class="lang-btn" aria-haspopup="dialog">${GLOBE_ICON}<span class="lang-btn__label"></span></button>
 `;
 const titleEl = header.querySelector<HTMLElement>('.top__title')!;
-const langLabel = header.querySelector<HTMLElement>('.top__lang .visually-hidden')!;
-const langSelect = header.querySelector<HTMLSelectElement>('.top__lang select')!;
-for (const { id, label } of LOCALES) {
-  langSelect.add(new Option(label, id));
+const langBtn = header.querySelector<HTMLButtonElement>('.lang-btn')!;
+const langBtnLabel = langBtn.querySelector<HTMLElement>('.lang-btn__label')!;
+langBtn.addEventListener('click', () => openLangDialog());
+
+// ── 語言選擇視窗（Kai 2026-12-14：清單 + 方塊，選中的方塊打勾）──────
+let langDialog: HTMLElement | null = null;
+function openLangDialog(): void {
+  if (langDialog) return;
+  const current = getLocale();
+  const wrap = document.createElement('div');
+  wrap.className = 'lang-dialog';
+  wrap.innerHTML = `
+    <div class="lang-dialog__backdrop"></div>
+    <div class="lang-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="lang-dialog-title">
+      <h2 class="lang-dialog__title" id="lang-dialog-title">${t('lang.title')}</h2>
+      <ul class="lang-dialog__list" role="radiogroup" aria-labelledby="lang-dialog-title">
+        ${LOCALES.map(
+          ({ id, label }) => `<li><button type="button" class="lang-option${id === current ? ' is-selected' : ''}" role="radio" aria-checked="${id === current}" data-locale="${id}">
+            <span class="lang-option__text"><span class="lang-option__label" lang="${id === 'en' ? 'en' : 'zh-Hant-TW'}">${label}</span>${t(`lang.name.${id}` as MessageKey) === label ? '' : `<span class="lang-option__hint">${t(`lang.name.${id}` as MessageKey)}</span>`}</span>
+            <span class="lang-option__check" aria-hidden="true">${CHECK_ICON}</span>
+          </button></li>`,
+        ).join('')}
+      </ul>
+      <button type="button" class="fm-btn fm-btn--plain lang-dialog__close">${t('lang.close')}</button>
+    </div>`;
+  const close = () => {
+    if (!langDialog) return;
+    langDialog = null;
+    document.removeEventListener('keydown', onKey);
+    wrap.classList.add('is-closing');
+    const done = () => wrap.remove();
+    wrap.addEventListener('animationend', done, { once: true });
+    setTimeout(done, 300);
+    langBtn.focus();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') close();
+    if (e.key === 'Tab') {
+      // 焦點留在視窗裡
+      const items = [...wrap.querySelectorAll<HTMLElement>('button')];
+      const i = items.indexOf(document.activeElement as HTMLElement);
+      const next = e.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : (i + 1) % items.length;
+      items[next].focus();
+      e.preventDefault();
+    }
+  };
+  wrap.querySelector('.lang-dialog__backdrop')!.addEventListener('click', close);
+  wrap.querySelector('.lang-dialog__close')!.addEventListener('click', close);
+  wrap.querySelectorAll<HTMLButtonElement>('.lang-option').forEach((b) =>
+    b.addEventListener('click', () => {
+      wrap.querySelectorAll('.lang-option').forEach((o) => {
+        o.classList.toggle('is-selected', o === b);
+        o.setAttribute('aria-checked', String(o === b));
+      });
+      // 讓玩家看到打勾移過去，再關掉換語言
+      setTimeout(() => {
+        close();
+        setLocale(b.dataset.locale as Locale);
+      }, 220);
+    }),
+  );
+  document.addEventListener('keydown', onKey);
+  document.body.append(wrap);
+  langDialog = wrap;
+  wrap.querySelector<HTMLElement>('.lang-option.is-selected')?.focus();
 }
-langSelect.addEventListener('change', () => setLocale(langSelect.value as Locale));
 
 const main = document.createElement('main');
 main.className = 'screen';
@@ -178,8 +240,9 @@ function render(): void {
 
 function paintChrome(): void {
   titleEl.textContent = t('app.title');
-  langLabel.textContent = t('lang.label');
-  langSelect.value = getLocale();
+  const cur = LOCALES.find((l) => l.id === getLocale());
+  langBtnLabel.textContent = cur?.label ?? '';
+  langBtn.setAttribute('aria-label', `${t('lang.label')}：${cur?.label ?? ''}`);
 }
 
 onLocaleChange(() => {
@@ -202,7 +265,7 @@ installAudioUnlock();
 document.addEventListener(
   'click',
   (e) => {
-    const el = (e.target as Element | null)?.closest('button, a[href], select');
+    const el = (e.target as Element | null)?.closest('button, a[href]');
     if (!el || el.closest('.fm-card') || el.classList.contains('btn-sound')) return;
     playClick();
   },
@@ -213,3 +276,45 @@ window.addEventListener('hashchange', render);
 applyDocumentLang();
 paintChrome();
 render();
+
+// ── 按鈕按壓（Kai 2026-12-14）────────────────────────────
+// 不用 :active：Firefox 拖出按鈕再放開時 :active 會卡住、連結還會被拖成圖片。
+// 改成自己記錄「按住中」：按下 → 下沉；指標移出 → 彈回；移回來 → 再下沉；放開或取消 → 彈回。
+const PRESSABLE = 'a.game-tile, .btn-back, .btn-sound, .fm-btn, .lang-btn, .lang-option';
+let pressed: HTMLElement | null = null;
+let pressedPointer = -1;
+function releasePress(): void {
+  pressed?.classList.remove('is-pressed');
+  pressed = null;
+  pressedPointer = -1;
+}
+document.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const el = (e.target as Element | null)?.closest<HTMLElement>(PRESSABLE);
+  if (!el || (el as HTMLButtonElement).disabled) return;
+  releasePress();
+  pressed = el;
+  pressedPointer = e.pointerId;
+  el.classList.add('is-pressed');
+});
+document.addEventListener('pointermove', (e) => {
+  if (!pressed || e.pointerId !== pressedPointer) return;
+  // 觸控的 pointermove 預設不會觸發 pointerleave，統一用座標判斷有沒有還在按鈕上。
+  const r = pressed.getBoundingClientRect();
+  const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  pressed.classList.toggle('is-pressed', inside);
+});
+for (const type of ['pointerup', 'pointercancel', 'dragstart', 'blur'] as const) {
+  window.addEventListener(type, (e) => {
+    if (type === 'dragstart') e.preventDefault();
+    releasePress();
+  });
+}
+// 鍵盤（Enter / 空白鍵）也給一下按壓回饋。
+document.addEventListener('keydown', (e) => {
+  if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+  const el = (document.activeElement as Element | null)?.closest<HTMLElement>(PRESSABLE);
+  if (!el) return;
+  el.classList.add('is-pressed');
+  setTimeout(() => el.classList.remove('is-pressed'), 120);
+});

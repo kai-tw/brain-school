@@ -185,6 +185,8 @@ export interface CardView {
   open: boolean;
   gone: boolean;
   shakeX: number;
+  /** 牌在牌桌上的定位（發牌時飛過去的終點）。 */
+  home: { x: number; y: number };
 }
 
 type Job = (dt: number) => boolean;
@@ -205,6 +207,7 @@ export class Board {
   private flake = Texture.WHITE;
   private ro: ResizeObserver;
   private destroyed = false;
+  private dealing = false;
   readonly canvas: HTMLCanvasElement;
 
   constructor(host: HTMLElement, backSrc: string) {
@@ -279,11 +282,13 @@ export class Board {
       const sprite = new Sprite();
       node.addChild(shadow, sprite);
       this.layer.addChild(node);
-      return { node, sprite, shadow, open: false, gone: false, shakeX: 0 };
+      return { node, sprite, shadow, open: false, gone: false, shakeX: 0, home: { x: 0, y: 0 } };
     });
     if (els[0]) this.ro.observe(els[0]);
     await this.layout();
     await this.warmUp();
+    // 發牌動畫開始前，所有牌先疊成一副牌放在牌桌中央。
+    if (!reduceMotion()) this.stackDeck();
     // 預先把所有牌面做成貼圖，翻牌時就不用等。
     for (const src of new Set(faces)) void this.texture(src);
   }
@@ -304,7 +309,8 @@ export class Board {
     await Promise.all(
       this.views.map(async (v, i) => {
         const r = rects[i];
-        v.node.position.set(r.left - left + r.width / 2, r.top - top + r.height / 2);
+        v.home = { x: r.left - left + r.width / 2, y: r.top - top + r.height / 2 };
+        if (!this.dealing) v.node.position.set(v.home.x, v.home.y);
         v.sprite.texture = v.open ? await this.texture(this.faces[i]) : back;
         v.sprite.anchor.set(0.5);
         v.sprite.setSize(r.width, r.height);
@@ -419,6 +425,91 @@ export class Board {
     let g = this.geoCache.get(key);
     if (!g) this.geoCache.set(key, (g = gridGeometry(this.size.w, this.size.h, 1, 1)));
     return g;
+  }
+
+  /** 牌堆在牌桌正中央的位置。 */
+  private deckPos() {
+    const xs = this.views.map((v) => v.home.x);
+    const ys = this.views.map((v) => v.home.y);
+    return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+  }
+
+  /** 把牌疊成一副：第 0 張在最上面，每張往上錯開一點點，看起來有厚度。 */
+  private stackDeck() {
+    this.dealing = true;
+    const d = this.deckPos();
+    const n = this.views.length;
+    this.views.forEach((v, i) => {
+      const depth = n - 1 - i; // 0 = 最上面那張
+      v.node.position.set(d.x - depth * 0.15, d.y + depth * 0.45);
+      v.node.rotation = ((i * 7919) % 11 - 5) * 0.004; // 疊得不是完全整齊，比較像真的牌
+      v.node.visible = true;
+    });
+    // 第 0 張要在最上面：倒過來排繪製順序
+    for (let i = n - 1, k = 0; i >= 0; i--, k++) this.layer.setChildIndex(this.views[i].node, k);
+    this.render();
+  }
+
+  /**
+   * 發牌：從中央牌堆由最上面一張開始，逐張飛到自己的位置（Kai 2026-12-14）。
+   * onCard 在每張牌離開牌堆時呼叫（放音效用）。
+   */
+  dealIn(onCard?: (i: number) => void): Promise<void> {
+    if (!this.dealing || !this.views.length) {
+      this.dealing = false;
+      return Promise.resolve();
+    }
+    const GAP = 55; // 每張間隔
+    const FLY = 420; // 單張飛行時間
+    const d = this.deckPos();
+    const n = this.views.length;
+    const starts = this.views.map((v) => ({ x: v.node.x, y: v.node.y, r: v.node.rotation }));
+    const launched = new Array(n).fill(false);
+    let ms = 0;
+    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+    return new Promise((resolve) => {
+      this.run((dt) => {
+        ms += dt * (1000 / 60);
+        let done = true;
+        this.views.forEach((v, i) => {
+          const t0 = i * GAP;
+          if (ms < t0) {
+            done = false;
+            return;
+          }
+          if (!launched[i]) {
+            launched[i] = true;
+            // 飛出去的牌要蓋在牌堆上面
+            this.layer.setChildIndex(v.node, this.layer.children.length - 1);
+            onCard?.(i);
+          }
+          const t = Math.min(1, (ms - t0) / FLY);
+          const e = ease(t);
+          const s = starts[i];
+          // 飛行路徑稍微往上拱一點，像手腕甩出去
+          const arc = Math.sin(Math.PI * t) * Math.min(26, Math.hypot(v.home.x - d.x, v.home.y - d.y) * 0.12);
+          v.node.x = s.x + (v.home.x - s.x) * e;
+          v.node.y = s.y + (v.home.y - s.y) * e - arc;
+          // 出手時帶一點旋轉，落定時轉正
+          const spin = (v.home.x < d.x ? -1 : 1) * 0.22;
+          v.node.rotation = s.r * (1 - e) + spin * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (1 - e);
+          const lift = Math.sin(Math.PI * t);
+          v.node.scale.set(1 + 0.06 * lift);
+          if (t < 1) done = false;
+          else {
+            v.node.position.set(v.home.x, v.home.y);
+            v.node.rotation = 0;
+            v.node.scale.set(1);
+          }
+        });
+        if (!done) return true;
+        this.dealing = false;
+        // 回復成原本的繪製順序
+        this.views.forEach((v, i) => this.layer.setChildIndex(v.node, i));
+        resolve();
+        return false;
+      });
+    });
   }
 
   /** 扭轉翻牌。 */

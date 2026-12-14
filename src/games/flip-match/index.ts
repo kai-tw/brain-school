@@ -77,7 +77,7 @@ export const flipMatch: GameModule = {
   accent: '#1f2f4f',
   mount(container, ctx) {
     const root = document.createElement('div');
-    root.className = 'flip-match';
+    root.className = 'flip-match is-loading'; // 牌桌（PixiJS）載入前先不畫網頁版的牌，免得先看到排好的牌又變回一疊
     root.style.setProperty('--card-back', `url("${cardBackUrl}")`);
     root.innerHTML = `
       <div class="flip-match__hud">
@@ -157,7 +157,19 @@ export const flipMatch: GameModule = {
         return card;
       });
       paintBest();
-      if (board) void board.deal(cards.map((c) => c.el), cards.map((c) => faceUrl(c.face)));
+      if (board) void dealBoard(board);
+    }
+
+    /** 牌桌準備好後播發牌動畫；發牌中不能翻牌。 */
+    async function dealBoard(b: Board) {
+      busy = true;
+      const myCards = cards;
+      await b.deal(cards.map((c) => c.el), cards.map((c) => faceUrl(c.face)));
+      if (!alive || myCards !== cards) return;
+      root.classList.add('is-gl');
+      root.classList.remove('is-loading');
+      await b.dealIn((i) => sound.deal(i));
+      if (myCards === cards) busy = false;
     }
 
     function setOpen(card: Card, index: number, open: boolean): Promise<void> {
@@ -373,18 +385,24 @@ export const flipMatch: GameModule = {
 
     deal();
     paintText();
+    // 萬一牌桌載入太久（網路很慢），先讓玩家看到網頁版的牌。
+    window.setTimeout(() => root.classList.remove('is-loading'), 6000);
 
     // PixiJS 另外打包、進遊戲才載入，大廳不受影響。載入前先用網頁元素顯示牌背。
     void import('./board')
       .then(async ({ Board }) => {
         if (!alive) return;
         const b = new Board(root, cardBackUrl);
-        await b.deal(cards.map((c) => c.el), cards.map((c) => faceUrl(c.face)));
-        if (!alive) return b.destroy();
         board = b;
-        root.classList.add('is-gl');
+        await dealBoard(b);
+        if (!alive) b.destroy();
       })
-      .catch((err) => console.warn('[flip-match] PixiJS 無法啟用，改用簡易畫面：', err));
+      .catch((err) => {
+        board = null;
+        busy = false;
+        root.classList.remove('is-loading');
+        console.warn('[flip-match] PixiJS 無法啟用，改用簡易畫面：', err);
+      });
 
     return {
       start() {},

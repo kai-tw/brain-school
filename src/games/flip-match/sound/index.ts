@@ -13,7 +13,7 @@ import burnUrl from './audio/burn.mp3?url';
 const MUSIC_PAD = 0.5;
 const MUSIC_LOOP = 57.6;
 
-type Synth = `flipOpen${0 | 1 | 2}` | `flipClose${0 | 1 | 2}` | 'stamp';
+type Synth = `flipOpen${0 | 1 | 2}` | `flipClose${0 | 1 | 2}` | `deal${0 | 1 | 2}` | 'stamp';
 type Sample = 'match' | 'miss' | 'win' | 'burn';
 
 export class FlipSound {
@@ -64,6 +64,12 @@ export class FlipSound {
     this.lastFlip = v;
     const b = this.synth.get(`${open ? 'flipOpen' : 'flipClose'}${v as 0 | 1 | 2}`);
     if (b) play(b, { gain: open ? 0.5 : 0.4 });
+  }
+
+  /** 發牌：每張一聲很輕的「唰」，三個版本輪流、音量隨機一點點，不會像機關槍。 */
+  deal(i: number): void {
+    const b = this.synth.get(`deal${(i % 3) as 0 | 1 | 2}`);
+    if (b) play(b, { gain: 0.22 + Math.random() * 0.08 });
   }
 
   match(): void {

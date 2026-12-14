@@ -1,16 +1,5 @@
 // 大廳的夜之書院場景（自製 SVG 素材，見 assets/CREDITS.md）。
 
-const star = (cx: number, cy: number, r: number, delay: number, fill = '#fff') =>
-  `<circle class="tw" cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" style="animation-delay:${delay}s"/>`;
-
-export const STARS_SVG = `
-<svg class="scene__stars" viewBox="0 0 390 420" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-  ${star(30, 90, 1.6, 0)}${star(80, 40, 1.2, 0.8)}${star(140, 120, 1.8, 1.6, '#fff4c9')}
-  ${star(210, 30, 1.3, 0.4)}${star(250, 150, 1.5, 2)}${star(360, 200, 1.4, 1.2, '#fff4c9')}
-  ${star(20, 260, 1.2, 2.4)}${star(110, 300, 1.5, 0.2)}${star(300, 320, 1.3, 1.9)}${star(370, 60, 1.7, 1)}
-  <path class="tw" d="M60 70l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#e2bf6a" style="animation-delay:.6s"/>
-</svg>`;
-
 const lamp = (x: number, delay: number) => `
   <rect x="${x - 1.5}" y="196" width="3" height="52" fill="#0b1024"/>
   <rect x="${x - 6}" y="186" width="12" height="12" rx="2" fill="#0b1024"/>
