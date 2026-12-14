@@ -494,7 +494,6 @@ export class Board {
     const top = v.node.y - h / 2;
     const parts: Particle[] = [];
     let ms = 0;
-    let puffed = false;
     await new Promise<void>((resolve) => {
       this.run((dt) => {
         ms += dt * (1000 / 60);
@@ -502,7 +501,8 @@ export class Board {
         const t = Math.min(1, ms / (rm ? 300 : BURN_MS));
         shader.resources.burnUniforms.uniforms.uBurnT = t;
         if (t < 0.95 && !rm) {
-          // 沿著目前燒到的那一圈冒出火星，燒焦處掉出灰燼。
+          // 沿著目前燒到的那一圈冒出火星，燒焦處掉出灰燼。灰燼只在燒的過程中產生，
+          // 燒完不再補一陣（Kai 2026-12-14：燒完後又冒一次灰很突兀）。
           const front = Math.max(0, ((t * 1.24 - 0.12) * 1.25) / 0.6);
           for (let k = 0; k < 4; k++) {
             const ang = Math.random() * Math.PI * 2;
@@ -510,13 +510,8 @@ export class Board {
             const uy = origin[1] + Math.sin(ang) * front;
             if (ux < 0 || ux > 1 || uy < 0 || uy > 1) continue;
             if (k < 2) parts.push(this.spawn(left + ux * w, top + uy * h, true));
-            else if (Math.random() < 0.35) parts.push(this.spawn(left + ux * w, top + uy * h, false));
+            else if (Math.random() < 0.5) parts.push(this.spawn(left + ux * w, top + uy * h, false));
           }
-        }
-        if (t >= 1 && !puffed && !rm) {
-          puffed = true;
-          for (let k = 0; k < 14; k++) parts.push(this.spawn(left + Math.random() * w, top + h * (0.3 + Math.random() * 0.7), false));
-          mesh.visible = false;
         }
         if (t >= 1) mesh.visible = false;
         for (let k = parts.length - 1; k >= 0; k--) {
