@@ -12,7 +12,22 @@
 
 ## 開發
 
-（技術選型確定後補上安裝與執行方式）
+技術：Vite + 原生 TypeScript，不用框架或遊戲引擎。需要 Node.js 22 以上。
+
+```bash
+npm install
+npm run dev      # 開發伺服器，手機要連的話加 -- --host
+npm run build    # 型別檢查 + 建置到 dist/
+npm run preview  # 預覽建置結果
+```
+
+- 每個玩法放在 `src/games/<game-id>/`，介面定義在 `src/games/types.ts`，在 `src/games/registry.ts` 登記後就會出現在大廳。
+- 介面文字放在 `src/i18n/`，繁中與英文各一份。
+
+### 部署
+
+push 到 `main` 會由 GitHub Actions（`.github/workflows/deploy.yml`）建置並部署到 GitHub Pages。PR 只跑建置檢查。
+第一次使用前，要到 repo 的 **Settings → Pages**，把 **Source** 設成 **GitHub Actions**。
 
 ## 授權
 
